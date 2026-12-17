@@ -99,8 +99,8 @@ const examples={
     rows:appointments.map(a=>[a[2],a[3]]),
     example:'Ana dice «A las tres y media». Elige 3:30.'},
   tamales:{title:'En Tamales Lupita',link:'Ejemplos',
-    rows:[['12 cm > 8 cm','más grande que'],['8 cm < 12 cm','más pequeño que'],['8 cm = 8 cm','tan grande como'],['Me gusta más.','Para mí, es mejor que…'],['Gracias por…','¡Gracias por la comida!']],
-    example:'Un tamal de 12 cm es más grande que uno de 8 cm.'}
+    rows:[['más … que','más grande que'],['tan … como','tan grande como'],['más … que','más pequeño que'],['Me gusta más.','Para mí, es mejor que…'],['Gracias por…','¡Gracias por la comida!']],
+    example:'El tamal de pollo es más picante que el de queso.'}
 };
 function guideContent(parent,g){
   const list=el('dl','guide');
@@ -223,16 +223,81 @@ function classQuestion(w){
   note.append(el('strong','','En clase'),el('p','',examples[active]?anaPlaces[w.pic][2]:observe[w.pic]));
   $('exercise').append(note);
 }
-// Ejemplos de clase, no datos sobre el menú del local.
+// Ilustraciones de clase. Ambos dibujos usan la misma escala.
+const fillings={
+  pollo:['picante',1,'#9c3919','#da6d2c','#ffd089'],
+  queso:['suave',.65,'#cb8839','#ffe4a1','#fff9df'],
+  frijoles:['salado',.65,'#50252a','#873e32','#d98459'],
+  piña:['dulce',.84,'#cb7619','#ffbd20','#fff087']
+};
+function tamalArt(type){
+  const [,scale,dark,mid,light]=fillings[type],key='masa'+type;
+  let seed=13;
+  const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+  let silk='',grain='',food='';
+  for(let i=0;i<35;i++){
+    const y=-52+i*3.1;
+    silk+='<path d="M-117 '+y+' Q-24 '+(y*.68+5)+' 116 '+(y*1.12-3)+'" fill="none" stroke="'+(i%2?'#ad6b22':'#fff9c9')+'" stroke-width="'+(.5+rnd())+'" opacity=".56"/>';
+  }
+  for(let i=0;i<125;i++){
+    const x=rnd()*124-62,y=rnd()*49-25;
+    grain+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+(rnd()*1.4+.5)+'" ry=".9" opacity=".55" fill="'+(rnd()>.5?'#b87829':'#fff6c9')+'"/>';
+  }
+  for(let i=0;i<32;i++){
+    const x=-51+i%16*6.6,y=(i<16?-11:-4)+rnd()*5;
+    const shape=type==='pollo'?'<path d="M-7 0L3 -4L8 -2L-5 3Z"/><path d="M-5 1L6 -2" stroke="'+light+'" stroke-width="1.6"/>':
+      type==='frijoles'?'<ellipse rx="5.8" ry="4"/><path d="M-3 -1Q-2 -3 1 -2" fill="none" stroke="'+light+'"/>':
+      '<rect x="-5" y="-4" width="10" height="8" rx="2"/><path d="M-4 0V-3H3" fill="none" stroke="'+light+'" stroke-width="2"/>';
+    food+='<g transform="translate('+x+' '+y+')rotate('+(rnd()*80-40)+')" fill="'+(i%3?mid:dark)+'" stroke="'+dark+'" stroke-width=".75">'+shape+'</g>';
+  }
+  return `<svg viewBox="-118 -79 236 158" aria-hidden="true" focusable="false">
+  <defs>
+   <linearGradient id="${key}" x2="0" y2="1"><stop stop-color="#ffe7a6"/><stop offset=".54" stop-color="#f9cc72"/><stop offset="1" stop-color="#c58a38"/></linearGradient>
+   <linearGradient id="${key}leaf" x2=".1" y2="1"><stop stop-color="#f5dda2"/><stop offset=".5" stop-color="#ce9449"/><stop offset="1" stop-color="#fae4b1"/></linearGradient>
+   <path id="${key}outline" d="M-101 -46Q-54 -34 -18 -41L72 -51 68 -46 102 -52 91 -35 107 -31 91 -11 98 0 90 25 103 43 77 39 82 46Q24 37 -42 46L-103 51 -95 38 -108 36 -97 19 -104 6 -96 -19Z"/>
+   <clipPath id="${key}clip"><use href="#${key}outline"/></clipPath>
+  </defs>
+  <g transform="scale(${scale}) rotate(-12)" stroke-linejoin="round">
+    <use href="#${key}outline" fill="#714510" opacity=".14" transform="translate(1 4)"/>
+    <use href="#${key}outline" fill="url(#${key}leaf)" stroke="#b27e38" stroke-width="1.5"/>
+    <g clip-path="url(#${key}clip)">${silk}</g>
+    <path d="M-92 -30Q-41 -23 46 -32L94 -37 85 -26 34 -19Z" fill="#fff4c6" opacity=".72"/>
+    <path d="M-74 -10Q-75 -28 -55 -29L51 -31Q75 -28 76 -9L74 12Q74 31 56 32L-55 33Q-76 30 -74 13Z" fill="#925f22" opacity=".55" transform="translate(3 4)"/>
+    <path d="M-74 -9Q-74 -29 -54 -30L54 -31Q76 -29 75 -11L74 11Q74 30 55 31L-52 32Q-75 31 -74 12Z" fill="url(#${key})" stroke="#986526" stroke-width="1.7"/>
+    <path d="M-71 -10Q-71 -25 -52 -26L54 -27Q67 -27 71 -16" fill="none" stroke="#fff0b0" stroke-width="4"/>
+    <path d="M-71 13Q-66 19 -53 19L55 18Q69 17 73 9" fill="none" stroke="#ca8d36" stroke-width="2"/>
+    ${grain}
+    <path d="M-61 -8Q-57 -17 -38 -16L40 -17Q58 -16 60 -6Q56 4 32 5L-38 6Q-59 5 -61 -8" fill="${dark}"/>
+    ${food}
+    <path d="M-98 31Q-26 17 88 28L97 39Q26 33 -51 41L-101 48Z" stroke="#c18b44" fill="#f4d796"/>
+    <path d="M-95 36Q-20 22 88 32M-93 41Q-25 28 91 35" fill="none" stroke="#d6aa65" stroke-width="1.5"/>
+  </g></svg>`;
+}
+function showPair(pair){
+  const scene=$('scene');
+  const group=el('div','tamalesPair');
+  for(const type of pair){
+    const card=el('figure'),drawing=el('div','drawing');
+    drawing.innerHTML=tamalArt(type);
+    const caption=el('figcaption');
+    caption.append(el('strong','','De '+type),el('span','',fillings[type][0]));
+    card.append(drawing,caption);group.append(card);
+  }
+  scene.append(group);
+}
+
 const tamalRounds=[
-  {context:'Pollo · 12 cm     Queso · 8 cm', phrase:'El tamal de pollo es más grande ___ el de queso.', options:['como','por','que'], answer:'que',note:'Más grande que. El de pollo mide 12 cm.'},
-  {context:'Queso · 8 cm     Frijoles · 8 cm',phrase:'El tamal de queso es tan grande ___ el de frijoles.',options:['como','que','por'],answer:'como',note:'Tan grande como. Los dos miden 8 cm.'},
-  {context:'Queso · 8 cm     Pollo · 12 cm',phrase:'El tamal de queso es ___ el de pollo.',options:['más grande que','más pequeño que','tan grande como'],answer:'más pequeño que',note:'Más pequeño que. El de queso mide 8 cm.'},
-  {context:'Leo dice «Me gusta más el tamal de pollo».',phrase:'Para Leo, el tamal de pollo es mejor ___ el de queso.',options:['por','como','que'],answer:'que',note:'Mejor que. Es la opinión de Leo.'},
-  {context:'Ana y Leo comen juntos.',phrase:'Leo dice «¡Gracias ___ los tamales!».',options:['que','por','como'],answer:'por',note:'Gracias por. Por ejemplo, «¡Gracias por la comida!».'}
+  {pair:['pollo','queso'], phrase:'El tamal de pollo es más grande ___ el de queso.', options:['como','por','que'], answer:'que',note:'El de pollo es más grande que el de queso.'},
+  {pair:['queso','frijoles'],phrase:'El tamal de queso es tan grande ___ el de frijoles.',options:['como','que','por'],answer:'como',note:'Los dos son del mismo tamaño.'},
+  {pair:['queso','pollo'],phrase:'El tamal de queso es ___ el de pollo.',options:['más grande que','más pequeño que','tan grande como'],answer:'más pequeño que',note:'El de queso es más pequeño que el de pollo.'},
+  {pair:['pollo','queso'],context:'Leo dice «Me gusta más el tamal de pollo».',phrase:'Para Leo, el tamal de pollo es mejor ___ el de queso.',options:['por','como','que'],answer:'que',note:'Mejor que. Es la opinión de Leo.'},
+  {pair:['piña','frijoles'],context:'A Ana le gusta el de piña. A Leo le gusta el de frijoles.',phrase:'Leo dice «¡Gracias ___ los tamales!».',options:['que','por','como'],answer:'por',note:'Gracias por. Por ejemplo, «¡Gracias por la comida!».'}
 ];
 function tamales(){
   const shop=findSite(1),g=examples.tamales;
+  const t=tamalRounds[state.index]||tamalRounds[0];
+  showPair(t.pair);
+  button($('tools'),'Foto de Tamales Lupita',()=>openTour(shop),'link');
   if(state.done){
     review(tamalRounds.map(t=>t.phrase.replace('___',t.answer)),'¡Muy bien!');
     return;
@@ -247,12 +312,11 @@ function tamales(){
     return;
   }
   if(learnFirst())return;
-  const t=tamalRounds[state.index],last=state.index===tamalRounds.length-1;
-  sitePhoto(shop,'Tamales Lupita en la calle 112');
+  const last=state.index===tamalRounds.length-1;
   promptFor((state.index+1)+' de '+tamalRounds.length,state.hit?t.phrase.replace('___',t.answer):t.phrase,t.context);
   if(state.hit){
     feedback('¡Muy bien!',t.note);
-    if(last)classQuestion(shop);
+    if(last)lines($('exercise'),'¿Qué tamal te gusta más?','Me gusta más el de…');
     next(last?'Terminar':'Siguiente',()=>{
       if(last){finish();return}
       state.index++;state.hit=false;commitTurn();

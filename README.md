@@ -6,7 +6,7 @@
 2. [¿Dónde está Ana?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Toca «Palabras» para ver los lugares. Lee lo que dice Ana. Toca un lugar en el mapa. Leo va allí. ¿Necesitas ayuda? Toca «Otra frase».
 3. [Los colores del barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Lleva a Leo a un lugar y completa las frases de la foto. Hay veinte frases en nueve lugares. Puedes consultar tus respuestas en «Mi álbum».
 4. [¡A tiempo!](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#horas) Lee el mensaje, toca el lugar en el mapa y elige la hora. Toca «Las horas» para ver los ejemplos.
-5. [En Tamales Lupita](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#tamales) Toca Tamales Lupita y compara dos tamales. Practica «más grande que», «tan grande como», «más pequeño que» y «mejor que». Al final, da las gracias. Los tamaños y los sabores son ejemplos para la clase.
+5. [En Tamales Lupita](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#tamales) Toca Tamales Lupita y compara los dibujos de los dos tamales. Lee el sabor de cada uno. Practica «más grande que», «tan grande como», «más pequeño que» y «mejor que». Al final, da las gracias. Los tamaños y los sabores son ejemplos para la clase.
 
 Al llegar, mira la foto o el video y comenta la pregunta de «En clase». Busca palabras en español en los letreros de Tamales Lupita, observa el arte de la calle 111 y compara estos lugares con los de tu barrio. Las citas y los personajes son ficticios.
 

@@ -9,7 +9,7 @@ const games=[
   {id:'horas',title:'¡A tiempo!',subtitle:'Toca el lugar y elige la hora.',pic:6,render:meet,
    help:'Toca el lugar en el mapa. Después, elige la hora. Toca «Las horas» para ver los ejemplos.'},
   {id:'tamales',title:'En Tamales Lupita',subtitle:'Ve con Leo y compara dos tamales.',pic:1,render:tamales,
-   help:'Toca Tamales Lupita en el mapa. Lee las frases y elige una opción. Toca «Ejemplos» para ver las palabras. Los tamaños son ejemplos para la clase.'}
+   help:'Toca Tamales Lupita en el mapa. Lee las frases y elige una opción. Toca «Ejemplos» para ver las palabras. Mira los dibujos para comparar los tamales. Los sabores son ejemplos para la clase.'}
 ];
 function next(label='Siguiente',fn){
   return button($('continue'),label,fn,'primary');
