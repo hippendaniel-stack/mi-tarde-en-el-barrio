@@ -395,7 +395,12 @@ button.albumLink{min-height:35px;font-size:.97rem}
 .tamales #scene{display:block;background:white;height:auto;overflow:visible}
 .tamalesPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--line);padding-bottom:14px}
 .tamalesPair figure{margin:0;text-align:center}
-.tamalesPair svg{display:block;width:100%;height:auto;max-height:155px;margin:auto}
+/* Una hoja de ilustraciones. Cada recuadro ocupa un cuarto de la imagen. */
+.tamalesPair .drawing{width:100%;max-width:235px;aspect-ratio:3/2;margin:0 auto 5px;background-image:url('tamales-aula.jpg');background-size:200% 200%;background-repeat:no-repeat}
+.tamalesPair .pollo{background-position:0 0}
+.tamalesPair .queso{background-position:100% 0;transform:scale(.67)}
+.tamalesPair .frijoles{background-position:0 100%;transform:scale(.67)}
+.tamalesPair .pina{background-position:100% 100%;transform:scale(.86)}
 .tamalesPair figcaption strong,.tamalesPair figcaption span{display:block}
 .tamalesPair figcaption span{font-size:.94rem;color:var(--muted)}
 .tamales #tools{margin-top:12px;padding-top:0;border:0}
@@ -403,7 +408,7 @@ button.albumLink{min-height:35px;font-size:.97rem}
 .tamales .guide{margin-top:6px}
 .tamales .guide dd,.tamales .guide dt{padding:6px 0}
 @media(max-width:760px),(max-height:650px){
- .tamalesPair svg{max-height:96px}
+ .tamalesPair .drawing{max-width:166px}
  .tamalesPair{padding-bottom:9px}
  .tamalesPair figcaption{font-size:.94rem}
  .tamalesPair figcaption span{font-size:.88rem}
