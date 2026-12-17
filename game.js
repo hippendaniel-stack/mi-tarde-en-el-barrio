@@ -6,8 +6,8 @@ function loadProgress(){
 }
 const progress=loadProgress();
 let active='',state,frameId,extraPractice=false;
-// Las nuevas frases se guardan aparte. Se conserva el crédito de la serie anterior.
-const exerciseKey=(id,more)=>(id==='colores'?'colores/concordancia':id)+(more?'/mas':'');
+// Guardar los turnos de clase aparte de las actividades anteriores.
+const exerciseKey=(id,more)=>inClass(id)?id+'/clase':id+(more?'/mas':'');
 const practiceKey=()=>active==='direcciones'&&walk?walkKey(walk):exerciseKey(active,extraPractice);
 const el=(tag,cls='',text='')=>{
   const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;return e;
@@ -69,7 +69,7 @@ function showPhoto(n,alt){
   }else $('scene').append(photo(n,alt));
 }
 function resetGame(){
-  const history=walk?{visited:arrived(walk),stamps:state.stamps,completedBefore:!!(state.done||state.completedBefore)}:{};
+  const history=inClass(active)?{completedBefore:!!(state.done||state.completedBefore)}:walk?{visited:arrived(walk),stamps:state.stamps,completedBefore:!!(state.done||state.completedBefore)}:{};
   state={index:0,done:false,misses:[],still:state.still,...history};
   save();renderGame();
 }
@@ -96,16 +96,16 @@ function showMenu(){
   $('lessons').replaceChildren();
   let count=0;
   games.forEach((g,i)=>{
-    const additional=progress[exerciseKey(g.id,true)];
-    const priorColors=g.id==='colores'&&(progress.colores?.done||progress['colores/mas']?.done);
+    const additional=g.id==='frases'?progress[exerciseKey(g.id,true)]:null;
+    const prior=inClass(g.id)&&[g.id,g.id+'/mas',g.id+'/concordancia',g.id+'/concordancia/mas'].some(k=>progress[k]?.done);
     const resumeExtra=additional?.started&&!additional.done;
     const item=link($('lessons'),'',resumeExtra?g.id+'/mas':g.id,'lessonLink');
     const img=photo(g.pic,'');item.append(img);
     lines(item,g.title,g.subtitle);
     const s=g.id==='direcciones'?walkSummary():progress[exerciseKey(g.id,false)];
-    if(s?.done||additional?.done||priorColors)count++;
+    if(s?.done||s?.completedBefore||additional?.done||prior)count++;
     const label=el('span','start',s?.done?'Repasar':s?.started?'Seguir':'Empezar');
-    if(priorColors&&!s?.started&&!s?.done)label.textContent='Nuevas frases';
+    if(prior&&!s?.started&&!s?.done)label.textContent='Nueva versión';
     if(resumeExtra)label.textContent='Seguir';
     if(g.id==='direcciones')label.textContent=s.started?'Mis paseos':'Ver destinos';
     item.append(label);
@@ -124,11 +124,12 @@ function renderGame(){
     $('destinations').href='#'+active+(extraPractice?'':'/mas');
     $('destinations').textContent=extraPractice?'Práctica inicial':'Más práctica';
   }
-  $('activity').className=active+(state.done?' completed':'');
+  if(inClass(active))$('destinations').hidden=true;
+  $('activity').className=active+(state.done?' completed':'')+(inClass(active)?' classroom':'');
   resetPanel();g.render();
   if(mapGame)fit();
   if(!mapGame&&!$('scene').children.length){
-    if(state.done)showPhoto(g.pic,g.title);
+    if(state.done&&!inClass(active))showPhoto(g.pic,g.title);
     else $('scene').hidden=true;
   }
   window.scrollTo(0,0);
@@ -139,8 +140,8 @@ function navigate(){
   $('scene').replaceChildren();
   Object.assign(progress,loadProgress());
   walk=routes.find(w=>'#'+walkAddress(w)===location.hash)||null;
-  extraPractice=games.slice(1).some(g=>location.hash==='#'+g.id+'/mas');
-  const g=(walk||location.hash==='#'+longMenu)?games[0]:games.find(g=>'#'+g.id+(extraPractice?'/mas':'')===location.hash);
+  extraPractice=location.hash==='#frases/mas';
+  const g=(walk||location.hash==='#'+longMenu)?games[0]:games.find(g=>'#'+g.id+(extraPractice?'/mas':'')===location.hash||(inClass(g.id)&&location.hash==='#'+g.id+'/mas'));
   active=g?.id||'';
   $('menu').hidden=!!g;$('activity').hidden=!g;
   document.title=(walk?walk.title+' · ':g?g.title+' · ':'')+'Mi tarde en El Barrio';
@@ -153,7 +154,14 @@ function navigate(){
 }
 $('help').onclick=()=>{
   const g=games.find(g=>g.id===active),box=modal(g.title);
-  lines(box,extraPractice&&g.moreHelp?g.moreHelp:g.help);
+  lines(box,g.help);
+  if(inClass(active)){
+    if(state.solo)lines(box,g.solo);
+    else lines(box,'Una pantalla para dos. Solo mira la tarjeta quien empieza la ronda. Después, pasen la pantalla y cambien de papel en la siguiente ronda.');
+    if(active==='lugares')lines(box,'Lugares',riddles.map(row=>row[1]).join(' · '));
+    if(active==='colores')lines(box,'Colores','amarillo · azul · blanco · negro · rojo · verde');
+    if(active==='compras')lines(box,'Números',pricesInWords.slice(1).join(' · '));
+  }
   if(active==='direcciones'){
     const label=el('label','motion'),check=el('input');
     check.type='checkbox';check.checked=noMotion();check.disabled=reduced.matches;

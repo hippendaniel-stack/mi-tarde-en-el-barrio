@@ -66,17 +66,6 @@ button.correct{background:#e5f4eb;border-color:#468759;color:#165d31}
 .reviewRow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 0}
 .reviewRow:first-child{border-top:1px solid var(--line)}
 .flower{display:block;max-width:150px;width:50%;height:140px;object-fit:cover}
-.photos{width:100%;display:grid;grid-template-columns:repeat(3, minmax(0,1fr));gap:12px;padding:20px}
-.photos button{flex-direction:column;gap:0;padding:0;overflow:hidden;border:2px solid #acb6bd}
-.photos img{width:100%;height:clamp(160px,25vw,330px);object-fit:cover}
-.photos button span{min-height:50px;display:flex;align-items:center;font-size:.98rem}
-.photos button[aria-pressed=true]:not(.matched){outline:3px solid var(--blue);outline-offset:2px;color:var(--blue);font-weight:bold}
-.photos .matched{background:#e5f4eb;border-color:#4b8960;color:#13512d}
-.quantity{display:grid;grid-template-columns:minmax(0,1fr) 44px 36px 44px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
-.quantity:first-child{border-top:1px solid var(--line)}
-.quantity button{font-size:1.45rem;padding:0;min-width:44px;height:44px}
-.quantity button:disabled{background:#f6f7f8;color:#717c85;border-color:#d1d8de}
-output{text-align:center;font-size:1.1rem;font-weight:bold}
 .bank,.chosen{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:64px}
 .chosen{padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .chosen button{background:var(--light);color:var(--blue);border-color:#93adc9}
@@ -90,7 +79,7 @@ dialog .phrase{margin-bottom:18px}
 dialog .phrase .note{margin-top:9px}
 dialog button+button{margin-left:16px}
 #close{min-height:36px;width:36px;position:absolute;top:13px;right:14px;padding:0;font-size:1.65rem;border:none}
-@media(max-width:1000px){#activity{grid-template-columns:minmax(0,1fr) 365px}.photos{padding:12px;gap:9px}#lesson{padding:20px}}
+@media(max-width:1000px){#activity{grid-template-columns:minmax(0,1fr) 365px}#lesson{padding:20px}}
 @media(min-width:761px) and (max-height:700px){
  :root{--bar:50px}
  #lesson{padding:18px 22px}
@@ -105,10 +94,6 @@ dialog button+button{margin-left:16px}
  #activity,#activity.direcciones{display:block;height:auto;min-height:0}
  #scene{height:clamp(185px,34dvh,410px)}
  #scene>img{padding:0}
- .lugares:not(.completed) #scene{height:auto}
- .photos{gap:8px;padding:12px}
- .photos img{height:clamp(110px,21dvh,300px)}
- .photos button span{min-height:38px;font-size:.87rem}
  #lesson{padding:17px 18px max(20px,env(safe-area-inset-bottom));border:none;overflow:visible;max-width:640px;margin:auto}
  #progress{font-size:.9rem;margin-bottom:6px}
  #lesson h1{font-size:1.39rem}
@@ -120,7 +105,6 @@ dialog button+button{margin-left:16px}
  #tools,#feedback,#continue{margin-top:12px}
  #tools{padding-top:5px}
  .note{font-size:.92rem}
- .quantity{padding:7px 0}
  .flower{width:75px;height:75px}
  .reviewRow{padding:6px 0}
 }
@@ -145,9 +129,8 @@ dialog button+button{margin-left:16px}
 }
 @media(orientation:landscape) and (max-height:520px){
  #activity,#activity.direcciones{display:grid;grid-template-columns:minmax(0,1fr) min(47vw,355px);height:calc(100dvh - var(--bar));min-height:320px}
- #scene,#world,.lugares:not(.completed) #scene{height:100%}
+ #scene,#world{height:100%}
  #lesson{margin:0;padding:13px;overflow:auto}
- .photos img{height:31vh}
 }
 
 .reviewRow.again{border-left:3px solid var(--blue);padding-left:10px;background:#f1f6fc}
@@ -176,8 +159,8 @@ dialog button+button{margin-left:16px}
 
 #world::after{content:"";position:absolute;inset:auto 0 0;height:40px;background:white}
 #oldMap{z-index:0}
-#activity.compras:not(.completed),#activity.frases:not(.completed){display:block;max-width:650px;height:auto;min-height:0;margin:clamp(16px,4vh,50px) auto}
-#activity.compras:not(.completed) #lesson,#activity.frases:not(.completed) #lesson{border:none;overflow:visible;margin:auto}
+#activity.frases:not(.completed){display:block;max-width:650px;height:auto;min-height:0;margin:clamp(16px,4vh,50px) auto}
+#activity.frases:not(.completed) #lesson{border:none;overflow:visible;margin:auto}
 .motion{display:flex;align-items:center;gap:9px;margin:0 0 18px;cursor:pointer}
 .motion input{width:19px;height:19px;accent-color:var(--blue)}
 #stage{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -244,25 +227,63 @@ button.albumLink{min-height:35px;font-size:.97rem}
  .direcciones .options button{min-height:54px;padding:9px;font-size:.96rem}
 }
 
-/* El pie de foto siempre queda fuera de la imagen y de los controles del video. */
-.colores #scene{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
-.colores #scene>img,.colores #scene>video{position:static;min-height:0;grid-row:1}
-.placeCaption{grid-row:2;width:100%;padding:10px 12px;background:white;text-align:center;border-top:1px solid var(--line);font-weight:600}
-.placeCaption button.link{font-size:.91rem;min-height:0;padding:2px 0;margin-left:18px}
-.colorOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
-.colorOptions button{justify-content:center;text-align:center}
-.colores #feedback .note{margin-top:6px}
-.colores #instructions .phrase>span:first-child{font-size:1rem}
+/* Una pantalla compartida. El nombre del lugar queda junto a su foto. */
+#activity.classroom:not(.withPhoto){display:block;max-width:610px;margin:clamp(18px,5vh,60px) auto;height:auto;min-height:0}
+#activity.classroom:not(.withPhoto) #lesson{border:0;padding:12px 22px 32px;overflow:visible}
+.classroom #progress{font-size:.95rem;margin-bottom:15px}
+.classroom h1{font-size:clamp(1.6rem,2.6vw,2rem)}
+.classroom #instructions{margin-top:12px}
+.classroom #instructions .phrase>span:first-child{font-size:1.08rem}
+.classroom #scene{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.classroom #scene>img{position:static;min-height:0;grid-row:1}
+.placeCaption{grid-row:2;width:100%;padding:10px 12px;background:white;text-align:center;border-block:1px solid var(--line);font-weight:600}
+.classroom #continue{gap:12px}
+.classroom #continue>*{flex:1 1 auto;min-height:46px}
+.classroom button.primary{padding-inline:16px}
+.turns{margin:24px auto 28px}
+.turns p{margin:0;padding:16px 0;line-height:1.5;display:flex;gap:15px;border-block-start:1px solid var(--line)}
+.turns .switchNote{font-size:.96rem;color:var(--muted);padding-bottom:0}
+.dialogue{font-size:1.2rem;font-weight:600;margin:18px 0 4px}
+.answerField{display:block;margin-top:21px;font-size:1.08rem;font-weight:bold}
+.classInput{display:block;margin:7px 0 0;border-radius:3px;width:100%;font:400 1.12rem/1.3 Arial,sans-serif;color:var(--ink);padding:10px 12px;border:1px solid #798e9e}
+.classInput:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.classroom #feedback .note{margin-top:6px}
+.spokenList{display:grid;gap:9px}
+.spokenList button{justify-content:flex-start;text-align:left;min-height:47px}
+.spokenList button[aria-pressed=true]{outline:1px solid var(--blue);border-color:var(--blue);background:var(--light);color:#153f71}
+.priceList{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.priceList fieldset{border:none;padding:0;min-width:0;margin:0}
+.priceList legend{font-weight:bold;padding:0 0 7px}
+.priceList label{display:flex;align-items:center;cursor:pointer;padding:9px 0;min-height:50px;gap:9px;border-top:1px solid var(--line)}
+.priceList strong{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.priceList input{width:17px;height:17px;flex:none;accent-color:var(--blue);margin:0}
+.classSummary{padding:0;list-style:none}
+.classSummary li{display:flex;align-items:center;gap:15px;border-block-start:1px solid var(--line);padding:10px 0}
+.classSummary img{width:58px;height:58px;object-fit:cover}
+.classSummary p{margin-top:2px}
 @media(max-width:760px),(orientation:portrait) and (max-width:1180px){
-  .placeCaption{font-size:.95rem;padding:6px 10px;border-bottom:1px solid var(--line)}
-  .colores #instructions{margin-top:7px}
-  .colores #exercise{margin-top:12px}
-  .colores #scene{height:clamp(204px,36dvh,425px)}
-  .colores.completed #scene{height:clamp(155px,26dvh,240px)}
-  .colores #feedback{margin-top:10px}
-  .colorOptions.answered button:not(.correct){display:none}
-  .colorOptions.answered .correct{grid-column:1/-1}
+  .classroom #scene{height:clamp(185px,35dvh,405px)}
+  .placeCaption{font-size:.96rem;padding:6px}
+  .classroom #instructions{margin-top:9px}
+  .classroom #exercise{margin-top:12px}
+  .classroom #instructions .phrase>span:first-child{font-size:1rem}
+  .classroom #progress{margin-bottom:9px;font-size:.9rem}
+  .classroom h1{font-size:1.4rem}
+  .spokenList{gap:6px}
+  .spokenList button{min-height:42px;padding:8px 10px}
+  .dialogue{font-size:1.07rem;margin-top:14px}
+  .answerField{margin-top:14px;font-size:1rem}
+  .classroom #tools,.classroom #feedback{margin-top:10px}
+}
+@media(max-width:540px){
+  #activity.classroom:not(.withPhoto) #lesson{padding:6px 16px 28px}
+  .classroom #continue{flex-direction:column;align-items:stretch;gap:9px}
+  .priceList{grid-template-columns:1fr;gap:12px}
+  .priceList label{min-height:41px;padding:8px 0}
+  .priceList legend{padding-bottom:5px}
+  .classroom.compras:not(.withPhoto) #progress{margin-bottom:6px}
+  #activity.compras.classroom:not(.withPhoto){margin-top:16px}
 }
 @media(orientation:landscape) and (max-height:520px){
-  .colores #scene,.colores.completed #scene{height:100%}
+  .classroom #scene{height:100%}
 }

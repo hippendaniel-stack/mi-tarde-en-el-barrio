@@ -3,18 +3,24 @@
 [Elige una actividad](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/) para practicar español A1 en El Barrio, Nueva York.
 
 1. [¿Por dónde voy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#direcciones) Elige uno de los nueve destinos y guía a Leo por las calles.
-2. [Los lugares del barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Une seis fotos con sus nombres.
-3. [¿De qué color es?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Completa ocho frases con el color, el género y el número correctos.
-4. [En la tienda](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#compras) Prepara los pedidos y revisa las cantidades.
-5. [Ordena la frase](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#frases) Usa las palabras para formar seis frases.
+2. [¿Dónde estoy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Describe un lugar del barrio para que tu pareja lo adivine.
+3. [Dos verdades y una mentira](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Cambia un color en tu descripción. Tu pareja identifica el cambio y escribe el color correcto.
+4. [¿Me alcanza?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#compras) Pregunta los precios y compra dos productos sin gastar demasiado.
+5. [Ordena la frase](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#frases) Ordena las palabras para formar seis frases y prueba diez más en «Más práctica».
 
 Puedes jugar en cualquier orden. El progreso se guarda en el navegador.
 
-En las cuatro actividades que siguen al mapa, «Más práctica» abre una segunda serie de ejercicios. Une nueve fotos con frases, practica la concordancia en doce frases más largas, completa ocho pedidos y ordena diez frases más largas. Puedes volver a la práctica inicial en cualquier momento.
+## En clase
 
-## Los colores del barrio
+Para las actividades 2, 3 y 4, formen parejas y compartan una pantalla. Elijan quién es A y quién es B. Pulsen «Empezar en pareja». Quien empieza ve una tarjeta en secreto. Antes de pasar la pantalla, debe pulsar «Ocultar y pasar». En cada ronda cambian los papeles. Si trabajas por tu cuenta, elige «Jugar individualmente».
 
-Cada foto lleva el nombre del lugar. Elige la forma del adjetivo que concuerda con el sustantivo. Si te equivocas, el juego te indica si tienes que revisar el color, el género o el número. En [Más práctica](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores/mas) hay grupos como «las ruedas de la bicicleta». Al terminar puedes repasar las frases de cada lugar.
+### Una propuesta para quince minutos
+
+- **Lugares · 4 minutos.** En seis rondas, A da dos pistas en español sin decir el nombre del lugar. B hace una pregunta y escribe dónde está A. Por ejemplo, si A dice que puede comprar un ramo, B puede preguntar si hay rosas.
+- **Colores · 5 minutos.** En cuatro rondas, A elige un detalle en secreto y dice tres frases sobre una foto. En una frase cambia el color. B mira la foto, identifica el detalle y corrige la frase. Pidan una explicación del género y del número del adjetivo.
+- **Compras · 6 minutos.** En cuatro rondas, A conoce el pedido y el presupuesto. B tiene los precios. A pregunta cuánto cuestan los productos. B ofrece opciones, marca la compra y escribe el total en palabras. Hay varias compras posibles. Los precios son ficticios.
+
+Al final de cada actividad, cada pareja puede usar el resumen para compartir una frase con la clase. Las respuestas escritas se comprueban en el dispositivo. La conversación es presencial y no se graba.
 
 ## Nueve paseos
 
