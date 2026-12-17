@@ -403,13 +403,7 @@ button.albumLink{min-height:35px;font-size:.97rem}
 .tamalesPair .queso{background-position:100% 0;transform:scale(.67)}
 .tamalesPair .frijoles{background-position:0 100%;transform:scale(.67)}
 .tamalesPair .pina{background-position:100% 100%;transform:scale(.86)}
-.tamalSentence{margin:14px 0 10px;padding:10px 0;min-height:50px;border-bottom:1px solid #879aaf;font-size:1.13rem;line-height:1.35;font-weight:bold}
-.tamalSentence.empty{font-weight:normal;color:var(--muted)}
-.tamalSentence.drop{background:var(--light);border-color:var(--blue)}
-.tamalSentence.ready{border:0;padding:4px 0}
-.tamalBank{display:flex;gap:8px;flex-wrap:wrap}
-.tamalBank button{padding:9px 12px}
-.tamalBank button:disabled{border-color:#dbe1e7;background:#f2f4f6;color:#68717b}
+.tamalSentence.ready{margin:16px 0;font-size:1.14rem;font-weight:bold}
 .tamales #tools{margin-top:12px;padding-top:0;border:0}
 .tamales #tools button{min-height:36px;font-size:.9rem}
 @media(max-width:760px),(max-height:700px){
@@ -418,9 +412,6 @@ button.albumLink{min-height:35px;font-size:.97rem}
  .tamalCard .taste{font-size:.88rem}
  .tamales #question{font-size:1.27rem}
  .tamales #exercise{margin-top:10px}
- .tamalSentence{margin:8px 0;padding:6px 0;min-height:36px;font-size:1.03rem}
- .tamalBank{gap:6px}
- .tamalBank button{padding:8px;font-size:.95rem}
 }
 
 .lugares #instructions{margin-top:10px}
@@ -444,4 +435,63 @@ button.albumLink{min-height:35px;font-size:.97rem}
  .irTeams button{gap:8px;padding:6px 9px}
  .irTeams canvas{height:39px;width:52px}
  .irNames span,.irCount{font-size:.89rem}
+}
+.compareLine{font-size:1.12rem;font-weight:600;line-height:1.78;margin:12px 0}
+.wordGap{display:inline-block;text-align:center;min-width:3.4em;color:var(--blue);border-bottom:2px solid currentColor;line-height:1.25}
+.wordGap.retry{color:#9a3420}
+.compareChoices{display:flex;gap:8px;margin-top:8px}
+.compareChoices button{flex:1;padding:8px 4px}
+.compareChoices button[aria-pressed=true]{color:var(--blue);background:var(--light);box-shadow:inset 0 0 0 1px var(--blue);border-color:var(--blue);font-weight:bold}
+.bothFlavors.link{display:block;margin:auto;min-height:30px;padding:6px 0 0}
+.bothFlavors[aria-pressed=true]{font-weight:bold}
+.tamales #tools{margin-top:8px}
+@media(max-height:780px),(max-width:760px){
+ .tamales .tamalPlate{max-width:135px;margin-bottom:1px}
+ .tamales .tamalCard{padding:4px}
+ .tamales .compareLine{margin:6px 0;font-size:1.03rem}
+ .compareChoices{margin-top:6px}
+ .tamales #continue{margin-top:10px}
+}
+
+@media(min-width:1020px) and (orientation:landscape),(min-width:1181px){
+ #activity.verbos{max-width:1410px;grid-template-columns:minmax(350px,1fr) min(55vw,755px)}
+}
+#activity.verbos #lesson{padding:clamp(16px,2vw,30px);container-type:inline-size}
+.verbos #stage{margin-bottom:10px}
+.verbos #question{font-size:1.5rem}
+.verbos #exercise{margin-top:13px}
+.placeReading{display:flex;align-items:center;gap:17px;border-block:1px solid var(--line);padding:14px 0;margin-bottom:16px}
+.placeReading p{font-size:1.05rem;max-width:49ch}
+.placeReading strong{display:block;color:var(--blue);margin-bottom:4px}
+.readingPhoto{padding:0;border:0;border-radius:0;flex:none;cursor:zoom-in}
+.readingPhoto img{width:124px;height:130px;display:block;object-fit:cover}
+.verbPractice h2{font-size:1.05rem;letter-spacing:0;margin:14px 0 9px;line-height:1.3}
+.diaryTable{width:100%;border-spacing:0;table-layout:fixed;text-align:left;font-size:clamp(.9rem,2.65cqi,1.04rem)}
+.diaryTable td,.diaryTable th{padding:6px 7px;height:43px;border-bottom:1px solid var(--line)}
+.diaryTable th:first-child{width:30%}
+.diaryTable tbody th{font-weight:400}
+.diaryTable thead th{background:#e9f1f9;color:#163a62;border-top:2px solid #154f92;height:36px}
+.verbPractice input{font:inherit;background:#fff;color:var(--blue);border:1px solid #93a9bd;border-bottom:2px solid var(--blue);border-radius:3px;min-height:33px;padding:3px 4px;outline-offset:1px;width:100%;min-width:0}
+.verbPractice input:focus{outline:2px solid #14599f}
+.verbPractice input[aria-invalid=true]{border-color:#ac3124;background:#fff0eb}
+.verbPractice input.verified{background:#edf7f0;color:#185b34;border-color:#87aa92}
+.verbLine{line-height:2.2}
+.verbLine input{width:7.2em}
+.infinitive{color:var(--muted)}
+.verbos #continue,.verbos #tools{margin-top:10px;padding:0;border:0}
+.verbos #continue .primary{flex:0 1 auto;min-width:148px}
+.verbos #tools button{min-height:36px}
+@container(max-width:485px){
+ .diaryTable th,.diaryTable td{padding:4px 2px}
+ .diaryTable th:first-child{width:25%}
+ .diaryTable{font-size:clamp(.76rem,3.8cqi,.94rem);overflow-wrap:anywhere}
+ .diaryTable input{padding:2px 0}
+ .placeReading{gap:10px;margin-bottom:9px;padding:10px 0}
+ .placeReading p{font-size:.96rem}
+ .readingPhoto img{width:80px;height:112px}
+}
+@media(max-width:760px){
+ #activity.verbos #lesson{padding:12px 10px 28px}
+ .verbos #question{font-size:1.25rem}
+ .verbos #continue .primary{flex:1}
 }

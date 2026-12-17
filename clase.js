@@ -69,31 +69,19 @@ function sendLeo(w,arrive,status='Leo camina…'){
   frameId=requestAnimationFrame(step);
 }
 function commitTurn(){save();renderGame()}
-// Preguntas para las cuatro citas.
-const timeQuestions={
-  8:'Mira el video. ¿Hay arte en tu calle?',
-  2:'¿Tienes el pelo largo o corto?',
-  6:'¿De qué color son las flores?',
-  4:'¿Hay una iglesia en tu barrio?'
-};
-const appointments=[
-  [8,'Ana','3:00','las tres'],
-  [2,'Luis','3:15','las tres y cuarto'],
-  [6,'Sofía','3:30','las tres y media'],
-  [4,'Pablo','4:00','las cuatro']
-];
 const examples={
   lugares:{title:'El verbo ir',link:'El verbo ir',
     rows:[['Yo','voy'],['Nosotros','vamos'],['Ellos','van']],
     example:'Yo voy al salón de belleza. Nosotros vamos a la bodega. Ellos van a Tamales Lupita.'},
-  horas:{title:'La hora',link:'Las horas',text:'Mira la hora. Lee las palabras.',
-    rows:appointments.map(a=>[a[2],a[3]]),
-    example:'Ana dice «A las tres y media». Elige 3:30.'},
-  tamales:{title:'En Tamales Lupita',link:'Ejemplos',
+  verbos:{title:'Los verbos del barrio'},
+  tamales:{title:'Compara los tamales',link:'Ejemplos',
     models:[
-      'Me gusta más el sabor picante que el suave.',
-      'El tamal de pollo es más grande que el de queso.',
-      'El tamal de queso es más pequeño que el de pollo.'
+      'Más … que. El de pollo es más grande que el de queso.',
+      'Menos … que. El de queso es menos picante que el de pollo.',
+      'Tan … como. El de queso es tan grande como el de frijoles.',
+      'Me gusta más el sabor dulce que el salado.',
+      'Me gusta menos el sabor salado que el dulce.',
+      'Me gusta tanto el sabor dulce como el salado.'
     ]}
 };
 function guideContent(parent,g){
@@ -237,46 +225,6 @@ function irActivity(){
   }
   button($('tools'),'Cambiar de lugar',()=>{delete state.destination;redraw()},'link');
 }
-function meet(){
-  if(learnFirst())return;
-  if(state.done){
-    review(appointments.map(([pic,name,time,words])=>time+' · '+name+' está en '+placeName(findSite(pic))+' a '+words+'.'),'¡Muy bien!');
-    return;
-  }
-  const [pic,name,when,words]=appointments[state.index],w=findSite(pic);
-  const status=(state.index+1)+' de '+appointments.length;
-  const message=name+' dice «Nos vemos en '+placeName(w)+' a '+words+'.»';
-  if(state.onTime){
-    sitePhoto(w,w.title);
-    promptFor(status,'¡A tiempo!',when+' · Son '+words+'.');
-    classQuestion(w);
-    next(state.index===appointments.length-1?'Terminar':'Siguiente',()=>{
-      if(state.index===appointments.length-1){finish();return}
-      state.index++;state.onTime=false;state.notice='';commitTurn();
-    });return;
-  }
-  if(atPlace()!==w){
-    promptFor(status,'¿Dónde está '+name+'?',message);
-    lines($('exercise'),'Toca el lugar en el mapa.');
-    if(state.notice)feedback(name+' no está aquí.','Toca otro lugar.',false);
-    mapChoice(place=>sendLeo(place,()=>{
-      state.notice=place!==w;
-      if(state.notice)recordError(state.index);
-      commitTurn();
-    }),false);
-    return;
-  }
-  promptFor(status,'¿A qué hora?',message);
-  const opts=el('div','options timeOptions');
-  $('exercise').append(opts);
-  for(const [, ,time,spoken] of appointments){
-    button(opts,time,()=>{
-      if(time===when){state.onTime=true;commitTurn();return}
-      recordError(state.index);
-      feedback(time+' · Son '+spoken+'.',name+' dice «A '+words+'».',false);
-    });
-  }
-}
 // Preguntas abiertas sobre detalles de las imágenes de la visita.
 const observe=[
   'Mira el letrero. ¿Cómo se llama este lugar en español? ¿Y en tu barrio?',
@@ -291,7 +239,7 @@ const observe=[
 ];
 function classQuestion(w){
   const note=el('div','look');
-  note.append(el('strong','','En clase'),el('p','',active==='horas'?timeQuestions[w.pic]:observe[w.pic]));
+  note.append(el('strong','','En clase'),el('p','',observe[w.pic]));
   $('exercise').append(note);
 }
 // Los sabores y tamaños son ejemplos para la clase.
@@ -301,142 +249,281 @@ const fillings={
   frijoles:['salado','frijoles',1],
   piña:['dulce','pina',2]
 };
+// Cada comparación tiene dos huecos. El primer tamal es el sujeto de la frase.
 const tamalRounds=[
-  {pair:['pollo','queso'],task:'sabor',question:'¿Qué sabor te gusta más?'},
-  {pair:['pollo','queso'],task:'grande',question:'¿Cuál es más grande?'},
-  {pair:['frijoles','piña'],task:'pequeño',question:'¿Cuál es más pequeño?'},
-  {pair:['frijoles','piña'],task:'sabor',question:'¿Qué sabor te gusta más?'},
-  {pair:['pollo','frijoles'],task:'libre',question:'Compara los dos tamales.'}
+  {pair:['pollo','queso'],word:'grande'},
+  {pair:['queso','pollo'],word:'picante'},
+  {pair:['queso','frijoles'],word:'grande'},
+  {pair:['frijoles','piña'],word:'pequeño'},
+  {pair:['pollo','queso']},
+  {pair:['piña','frijoles']}
 ];
-function tamalParts(round,choice){
-  const a=round.pair[choice],b=round.pair[1-choice];
-  const size=fillings[a][2]>fillings[b][2]?'grande':'pequeño';
-  const parts=round.task==='sabor'
-    ?['Me gusta más','el sabor '+fillings[a][0],'que el '+fillings[b][0]]
-    :['El tamal de '+a,'es más '+size,'que el de '+b];
-  return {parts,size};
+function comparison(round,pick){
+  const taste=!round.word;
+  const [a,b]=round.pair;
+  const [x,y]=!taste&&pick===1?[b,a]:[a,b];
+  let relation;
+  if(taste)relation=pick===2?0:pick===0?1:-1;
+  else if(round.word==='picante')relation=x==='pollo'?1:-1;
+  else relation=(fillings[x][2]-fillings[y][2])*(round.word==='grande'?1:-1);
+  const equal=taste?'tanto':'tan';
+  const forms=[relation===0?equal:relation>0?'más':'menos',relation===0?'como':'que'];
+  const chunks=taste?['Me gusta','el sabor '+fillings[a][0],'el '+fillings[b][0]+'.']:
+    ['El de '+x+' es',round.word,'el de '+y+'.'];
+  return {chunks,forms,choices:[['más','menos',equal],['que','como']],
+    full:[chunks[0],forms[0],chunks[1],forms[1],chunks[2]].join(' ')};
 }
 function showPair(round,choose){
   const group=el('div','tamalesPair');
   group.setAttribute('role','group');
-  group.setAttribute('aria-label',round.question);
+  group.setAttribute('aria-label',round.word?'Elige el primer tamal de la frase':'Elige tu sabor favorito');
   for(const [i,type] of round.pair.entries()){
     const [flavor,sprite]=fillings[type];
-    const card=button(group,'',()=>choose(i,card),'tamalCard');
+    const card=button(group,'',()=>choose(i),'tamalCard');
     card.setAttribute('aria-label','Tamal de '+type+', '+flavor);
-    card.setAttribute('aria-pressed',String(state.pick===i));
+    card.setAttribute('aria-pressed',String(state.pick===i||state.pick===2));
     const plate=el('span','tamalPlate');
     plate.setAttribute('aria-hidden','true');
     plate.append(el('span','drawing '+sprite));
     card.append(plate,el('strong','','De '+type),el('span','taste',flavor));
-    if(state.pick!=null&&round.task!=='sabor'&&round.task!=='libre')card.disabled=true;
+    card.disabled=!!state.lines[state.index];
   }
   $('exercise').append(group);
-}
-function buildComparison(round){
-  const {parts,size}=tamalParts(round,state.pick);
-  const sentence=el('div','tamalSentence');
-  sentence.setAttribute('role','status');
-  const bank=el('div','tamalBank');
-  $('exercise').append(sentence,bank);
-  const buttons=[];
-  function update(){
-    sentence.textContent=state.pieces?parts.slice(0,state.pieces).join(' ')+' …':'Tu frase';
-    sentence.classList.toggle('empty',!state.pieces);
-    for(const {id,b} of buttons)b.disabled=id<state.pieces;
+  if(!round.word&&!state.lines[state.index]){
+    const both=button($('exercise'),'Los dos por igual',()=>choose(2),'bothFlavors link');
+    both.setAttribute('aria-pressed',String(state.pick===2));
   }
-  function add(id){
-    if(id<state.pieces||state.lines[state.index])return;
-    if(id!==state.pieces){
-      recordError(state.index);
-      const tip=id===3&&state.pieces===1?'Mira el tamaño de los dos tamales.':
-        state.pieces===0?'Empieza con «'+parts[0]+'».':'Ahora toca «'+parts[state.pieces]+'».';
-      feedback('Prueba otra vez.',tip,false);
-      return;
-    }
-    feedback('');
-    state.pieces++;
-    if(state.pieces===parts.length){
-      state.lines[state.index]=parts.join(' ')+'.';
-      commitTurn();
-      $('question').focus({preventScroll:true});
-      return;
-    }
-    update();save();
-    buttons.find(x=>!x.b.disabled).b.focus({preventScroll:true});
-  }
-  for(const id of state.order){
-    const label=id===3?(size==='grande'?'es más pequeño':'es más grande'):parts[id];
-    const b=button(bank,label,()=>add(id));
-    buttons.push({id,b});
-    b.draggable=true;
-    b.ondragstart=e=>{
-      e.dataTransfer.setData('text/plain',label);
-      e.dataTransfer.effectAllowed='move';
-      sentence.classList.add('drop');
-    };
-    b.ondragend=()=>sentence.classList.remove('drop');
-  }
-  sentence.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move'};
-  sentence.ondrop=e=>{
-    e.preventDefault();sentence.classList.remove('drop');
-    const item=buttons.find(x=>!x.b.disabled&&x.b.textContent===e.dataTransfer.getData('text/plain'));
-    if(item)add(item.id);
-  };
-  update();
 }
 function tamales(){
   const shop=findSite(1);
   button($('tools'),'Foto de Tamales Lupita',()=>openTour(shop),'link');
-  if(state.done){review(state.lines,'Tus frases');return}
-  state.lines??=[];
-  state.examplesRead=true;
-  learnFirst();
-  const t=tamalRounds[state.index],atShop=atPlace()===shop;
-  const last=state.index===tamalRounds.length-1;
+  if(state.done){review(state.lines,'Tus comparaciones');return}
+  state.lines??=[];state.parts??=['',''];
+  state.examplesRead=true;learnFirst();
+  const round=tamalRounds[state.index],taste=!round.word,last=state.index===tamalRounds.length-1;
   const step=(state.index+1)+' de '+tamalRounds.length;
   const line=state.lines[state.index];
-  function choose(i,card){
-    if(moving||state.pick===i)return;
-    const {size}=tamalParts(t,i);
-    if(t.task!=='sabor'&&t.task!=='libre'&&size!==t.task){
-      recordError(state.index);
-      feedback('Ese es más '+size+'.','Toca el más '+t.task+'.',false);
-      return;
-    }
-    card.setAttribute('aria-pressed','true');
-    feedback('');
-    function startPhrase(){
-      state.pick=i;state.pieces=0;state.notice=false;
-      state.lines.length=state.index;
-      state.order=mix(last?[0,1,2,3]:[0,1,2]);
-      if(state.order[0]===0&&state.order[1]===1)state.order.reverse();
-      commitTurn();
-      $('question').focus({preventScroll:true});
-    }
-    if(atShop)startPhrase();
-    else sendLeo(shop,startPhrase);
+  if(!taste&&state.pick==null)state.pick=0;
+  function choose(i){
+    if(moving||line||state.pick===i)return;
+    state.pick=i;state.parts=['',''];state.started=true;commitTurn();
   }
-  showPair(t,choose);
-  if(!atShop){
-    mapChoice(w=>sendLeo(w,()=>{state.notice=w!==shop;commitTurn()}),false);
-    if(state.notice)feedback('Leo está en '+placeName(atPlace())+'.','Toca Tamales Lupita o elige un tamal.',false);
-  }
+  const question=taste?'¿Qué sabor te gusta más?':round.word==='picante'?'Compara los sabores.':'Compara el tamaño.';
+  const tip=taste?state.pick==null?'Toca tu favorito.':state.pick===2?'Te gustan los dos por igual.':'Tu favorito es el de '+round.pair[state.pick]+'.':
+    'Elige una palabra de cada fila.';
+  promptFor(step,line?'¡Muy bien!':question,line?'':tip);
+  showPair(round,choose);
   if(line){
-    promptFor(step,'¡Muy bien!',t.task==='sabor'?'Lee la frase y pregunta «¿Y a ti?».':'Lee la frase en voz alta.');
     $('exercise').append(el('p','tamalSentence ready',line));
     next(last?'Terminar':'Siguiente',()=>{
       if(last){finish();return}
-      state.index++;delete state.pick;delete state.order;delete state.pieces;
-      commitTurn();
+      state.index++;delete state.pick;delete state.parts;commitTurn();
       $('question').focus({preventScroll:true});
-    });
-  }else if(state.pick!=null){
-    promptFor(step,'Forma la frase.','Toca las palabras en orden.');
-    buildComparison(t);
+    });return;
+  }
+  if(atPlace()!==shop){
+    mapChoice(w=>sendLeo(w,()=>{
+      state.notice=w!==shop;commitTurn();
+    }),false);
+    if(state.notice)feedback('Leo está en '+placeName(atPlace())+'.','Toca Tamales Lupita.',false);
+  }
+  if(state.pick==null)return;
+  const {chunks,forms,choices,full}=comparison(round,state.pick);
+  const sentence=el('p','compareLine');
+  sentence.setAttribute('aria-live','polite');
+  const blanks=[el('span','wordGap'),el('span','wordGap')];
+  sentence.append(el('span','',chunks[0]+' '),blanks[0],el('span','',' '+chunks[1]+' '),blanks[1],el('span','',' '+chunks[2]));
+  $('exercise').append(sentence);
+  const controls=[];
+  for(const [i,words] of choices.entries()){
+    const bank=el('div','compareChoices');
+    bank.setAttribute('role','group');
+    bank.setAttribute('aria-label',i?'Segundo espacio':'Primer espacio');
+    for(const word of words){
+      const b=button(bank,word,()=>{
+        state.parts[i]=word;state.started=true;save();feedback('');update();
+      });
+      controls.push({b,word,i});
+    }
+    $('exercise').append(bank);
+  }
+  const check=next('Comprobar',()=>{
+    if(moving||!state.parts.every(Boolean))return;
+    const [adverb,link]=state.parts;
+    if(adverb!==forms[0]||link!==forms[1]){
+      recordError(state.index);
+      const equality=adverb==='tan'||adverb==='tanto';
+      const hint=equality!==(link==='como')?
+        (equality?'«'+adverb+'» va con «como».':'«'+adverb+'» va con «que».'):
+        taste?tip:round.word==='picante'?'El de pollo es picante. El de queso es suave.':
+        forms[1]==='como'?'Los dos tienen el mismo tamaño.':'Mira el tamaño y el orden de los tamales.';
+      feedback('Prueba otra vez.',hint,false);
+      blanks[adverb!==forms[0]?0:1].classList.add('retry');
+      return;
+    }
+    const success=()=>{state.lines[state.index]=full;commitTurn();$('question').focus({preventScroll:true})};
+    if(atPlace()===shop)success();else sendLeo(shop,success);
+  });
+  function update(){
+    for(const [i,blank] of blanks.entries()){
+      blank.textContent=state.parts[i]||' ';blank.classList.remove('retry');
+    }
+    for(const {b,word,i} of controls)b.setAttribute('aria-pressed',String(state.parts[i]===word));
+    check.disabled=!state.parts.every(Boolean);
+  }
+  update();
+}
+// Minidiarios ficticios para practicar el presente con las fotos del barrio.
+// En cada fila hay una forma que aparece en el minidiario.
+const relatos=[
+  {pic:6,name:'Rosa',other:'Ana',group:'Nosotras',
+   text:'Ana vende flores rojas y blancas. Yo preparo los ramos. Las dos abrimos la floristería a las nueve.',
+   rows:[['Abrir la tienda','abro','abre','abrimos',2],['Preparar ramos','preparo','prepara','preparamos',0],['Vender flores','vendo','vende','vendemos',1]],
+   task:'Rosa y Ana ___ flores.',verb:'vender',answer:'venden'},
+  {pic:5,name:'Luis',other:'Pablo',group:'Nosotros',
+   text:'Trabajo con Pablo en la bodega. Por la mañana recibimos fruta. Pablo vende pan y leche.',
+   rows:[['Vender pan','vendo','vende','vendemos',1],['Recibir fruta','recibo','recibe','recibimos',2],['Trabajar aquí','trabajo','trabaja','trabajamos',0]],
+   task:'Pablo y Luis ___ en la bodega.',verb:'trabajar',answer:'trabajan'},
+  {pic:1,name:'Eva',other:'José',group:'Nosotros',
+   text:'José prepara los tamales de pollo. Yo hago los de queso. Al mediodía comemos juntos.',
+   rows:[['Hacer tamales','hago','hace','hacemos',0],['Comer aquí','como','come','comemos',2],['Preparar tamales','preparo','prepara','preparamos',1]],
+   task:'Eva y José ___ tamales.',verb:'preparar',answer:'preparan'},
+  {pic:2,name:'Inés',other:'Lola',group:'Nosotras',
+   text:'Lola y yo trabajamos en el salón. Yo corto el pelo. Lola lava el pelo y prepara café.',
+   rows:[['Lavar el pelo','lavo','lava','lavamos',1],['Cortar el pelo','corto','corta','cortamos',0],['Trabajar aquí','trabajo','trabaja','trabajamos',2]],
+   task:'Inés y Lola ___ en el salón.',verb:'trabajar',answer:'trabajan'},
+  {pic:3,name:'Leo',other:'Sara',group:'Nosotros',
+   text:'Yo escribo los precios. Sara limpia el pescado. Los dos vendemos pescado fresco en la Tercera Avenida.',
+   rows:[['Vender pescado','vendo','vende','vendemos',2],['Limpiar el pescado','limpio','limpia','limpiamos',1],['Escribir precios','escribo','escribe','escribimos',0]],
+   task:'Leo y Sara ___ los precios.',verb:'escribir',answer:'escriben'},
+  {pic:0,name:'Clara',other:'Luis',group:'Nosotros',
+   text:'Luis y yo abrimos la ferretería a las ocho. Luis vende herramientas. Yo hago copias de llaves.',
+   rows:[['Vender herramientas','vendo','vende','vendemos',1],['Hacer copias','hago','hace','hacemos',0],['Abrir la tienda','abro','abre','abrimos',2]],
+   task:'Clara y Luis ___ la ferretería a las ocho.',verb:'abrir',answer:'abren'}
+];
+function verbTable(parent,story,field){
+  const table=el('table','diaryTable');
+  table.setAttribute('aria-label','Las actividades de '+story.name+' y '+story.other);
+  const head=el('thead'),body=el('tbody'),header=el('tr');
+  const labels=['Acción','Yo',story.other,story.group];
+  for(const text of labels){
+    const th=el('th','',text);th.scope='col';header.append(th);
+  }
+  head.append(header);
+  for(const [action,first,third,plural,gap] of story.rows){
+    const row=el('tr'),heading=el('th','',action);
+    heading.scope='row';row.append(heading);
+    for(const [i,word] of [first,third,plural].entries()){
+      const cell=el('td');
+      if(i===gap)cell.append(field(word,labels[i+1]+' · '+action));
+      else cell.textContent=word;
+      row.append(cell);
+    }
+    body.append(row);
+  }
+  table.append(head,body);parent.append(table);
+}
+function verbPlaces(){
+  state.pages??={};
+  const count=relatos.filter(s=>state.pages[s.pic]?.right).length;
+  const page=relatos.find(s=>s.pic===state.at)||relatos[0];
+  const place=findSite(page.pic);
+  const sheet=state.pages[page.pic]??={values:{}};
+  const exercise=$('exercise');
+  function go(target){
+    if(moving)return;
+    const story=relatos.find(s=>s.pic===target.pic);
+    if(!story){feedback('Elige un negocio.','Por ejemplo, la floristería.',false);return}
+    if(page.pic===target.pic)return;
+    sendLeo(target,()=>{commitTurn();$('question').focus({preventScroll:true})});
+  }
+  function index(){
+    const panel=modal('Los negocios'),list=el('div','options');
+    for(const story of relatos){
+      const shop=findSite(story.pic);
+      const b=button(list,shop.title,()=>{$('dialog').close();go(shop)});
+      if(state.pages[story.pic]?.right)b.append(el('span','note','Completo'));
+    }
+    panel.append(list);
+  }
+  if(state.done){
+    review(relatos.map(s=>s.task.replace('___',s.answer)),'Los verbos del barrio');
+    button($('tools'),'Ver las tablas',()=>{state.done=false;state.completedBefore=true;commitTurn()},'link');
+    return;
+  }
+  state.at=place.pic;placeLeo();mapChoice(go,false);
+  const menu=$('destinations');
+  menu.hidden=false;menu.textContent='Lugares';menu.href='#verbos';
+  menu.onclick=e=>{e.preventDefault();index()};
+  promptFor(count+' de '+relatos.length+' lugares',place.title);
+  const reading=el('div','placeReading');
+  const open=button(reading,'',()=>openTour(place),'readingPhoto');
+  open.setAttribute('aria-label','Ver foto de '+place.title);
+  open.append(photo(page.pic,place.title));
+  const diary=el('div');
+  diary.append(el('strong','','Diario de '+page.name+' · Ficción'),el('p','',page.text));
+  reading.append(diary);
+  exercise.append(reading);
+  const form=el('form','verbPractice'),fields=[];
+  form.autocomplete='off';
+  function field(answer,label){
+    const input=el('input');
+    input.type='text';input.maxLength=22;
+    input.autocomplete='off';input.spellcheck=false;
+    input.setAttribute('autocapitalize','none');
+    input.setAttribute('autocorrect','off');
+    input.setAttribute('aria-label',label);
+    input.value=sheet.values[label]||'';
+    if(sheet.right){input.readOnly=true;input.className='verified'}
+    input.oninput=()=>{
+      sheet.values[label]=input.value;
+      input.removeAttribute('aria-invalid');input.className='';
+      state.started=true;save();feedback('');
+    };
+    fields.push({input,answer});return input;
+  }
+  form.append(el('h2','','Busca en el diario los tres verbos que faltan.'));
+  verbTable(form,page,field);
+  form.append(el('h2','','Ahora escribe la frase en plural.'));
+  const sentence=el('p','verbLine'),[lead,end]=page.task.split('___');
+  sentence.append(el('span','',lead),field(page.answer,page.task+' ('+page.verb+')'),el('span','',end+' '),el('span','infinitive','('+page.verb+')'));
+  form.append(sentence);exercise.append(form);
+  function check(e){
+    e?.preventDefault();
+    if(moving||sheet.right)return;
+    let first=null,wrong=0,empty=0;
+    for(const {input,answer} of fields){
+      const value=input.value.toLocaleLowerCase('es').trim();
+      const good=value===answer;
+      sheet.values[input.getAttribute('aria-label')]=input.value;
+      input.className=good?'verified':'';
+      input.setAttribute('aria-invalid',String(!good));
+      if(!good){
+        if(!first)first=input;
+        if(value)wrong++;else empty++;
+      }
+    }
+    if(first){
+      if(wrong)recordError(relatos.indexOf(page));
+      const isLine=first===fields.at(-1).input;
+      feedback(empty&&!wrong?'Faltan palabras.':'Prueba otra vez.',isLine?'Son dos personas. Usa la forma de «ellos» o «ellas».':'Busca los verbos en el texto de '+placeName(place)+'.',false);
+      first.focus();return;
+    }
+    sheet.right=true;state.started=true;commitTurn();
+    $('continue').firstChild?.focus({preventScroll:true});
+  }
+  form.onsubmit=check;
+  if(!sheet.right){
+    next('Comprobar',check);
+    button($('tools'),'Pista',()=>{
+      const miss=fields.find(f=>f.input.value.trim().toLocaleLowerCase('es')!==f.answer);
+      if(!miss){feedback('¡Muy bien!','Toca «Comprobar».');return}
+      const hint=miss===fields.at(-1)?'Para «ellos» o «ellas», cambia «-'+page.verb.slice(-2)+'» por «-'+(page.verb.endsWith('ar')?'an':'en')+'».':'Busca en el texto una palabra que empieza por «'+miss.answer.slice(0,2)+'…».';
+      feedback('Una pista',hint,false);miss.input.focus();
+    },'link');
   }else{
-    const tip=!atShop?'Toca un tamal para llevar a Leo a Tamales Lupita.':
-      last?'Toca un tamal para empezar.':'Toca un tamal.';
-    promptFor(step,t.question,tip);
+    const nextPage=relatos.find(s=>!state.pages[s.pic]?.right);
+    feedback('¡Muy bien!',nextPage?'Elige otro negocio en el mapa o toca «Siguiente lugar».':'Completaste las seis tablas.');
+    next(nextPage?'Siguiente lugar':'Terminar',()=>{if(nextPage)go(findSite(nextPage.pic));else finish()});
   }
 }

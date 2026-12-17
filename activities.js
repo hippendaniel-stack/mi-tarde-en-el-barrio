@@ -6,10 +6,10 @@ const games=[
    help:'Tú eres Leo. Elige «Yo», «Nosotros» o «Ellos». Toca un lugar y completa la frase con «voy», «vamos» o «van». Visita los seis lugares. Usa cada grupo dos veces. Toca «El verbo ir» para ver ejemplos.'},
   {id:'colores',title:'Los colores del barrio',subtitle:'Lleva a Leo a un lugar y describe su foto.',pic:4,render:stationActivity,
    help:'Toca los nombres del mapa. Elige el color de cada cosa. Fíjate en el género y el número. Para visitar Santa Cecilia, toca «Calle 106».'},
-  {id:'horas',title:'¡A tiempo!',subtitle:'Toca el lugar y elige la hora.',pic:6,render:meet,
-   help:'Toca el lugar en el mapa. Después, elige la hora. Toca «Las horas» para ver los ejemplos.'},
-  {id:'tamales',title:'En Tamales Lupita',subtitle:'Toca un tamal y forma una frase.',pic:1,render:tamales,
-   help:'Toca el tamal que te gusta más. Leo va a Tamales Lupita. Para formar la frase, toca las palabras en orden o arrástralas a «Tu frase». Lee la frase a tu pareja. Después, compara los tamaños. Toca «Ejemplos» para ver las frases. Los sabores son ejemplos para la clase.'}
+  {id:'tamales',title:'En Tamales Lupita',subtitle:'Compara con «más», «menos» y «tan».',pic:1,render:tamales,
+   help:'Compara los dibujos. Elige una palabra de cada fila y toca «Comprobar». Para cambiar el orden, toca el otro tamal. En las dos últimas frases, elige tu sabor favorito o los dos por igual. Toca «Ejemplos» para ver cómo se usan «que» y «como».'},
+  {id:'verbos',title:'Los verbos del barrio',subtitle:'Lee los textos y completa las tablas del presente.',pic:6,render:verbPlaces,
+   help:'Toca un negocio en el mapa. Lee el texto y escribe los tres verbos que faltan en la tabla. Después, escribe una frase en plural. Toca «Comprobar». Los personajes y los textos son ejemplos para la clase.'}
 ];
 function next(label='Siguiente',fn){
   return button($('continue'),label,fn,'primary');

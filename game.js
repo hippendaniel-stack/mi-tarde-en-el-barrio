@@ -7,7 +7,7 @@ function loadProgress(){
 const progress=loadProgress();
 let active='',state,frameId;
 // Guardar los turnos de clase aparte de las actividades anteriores.
-const exerciseKey=id=>id==='direcciones'?id:id==='colores'?'colores/mapa':id==='tamales'?'tamales/tocar':id==='lugares'?'lugares/ir':id+'/leo';
+const exerciseKey=id=>id==='direcciones'?id:id==='colores'?'colores/mapa':id==='tamales'?'tamales/contrastes':id==='lugares'?'lugares/ir':id+'/leo';
 const practiceKey=()=>active==='direcciones'&&walk?walkKey(walk):exerciseKey(active);
 const el=(tag,cls='',text='')=>{
   const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;return e;
@@ -96,7 +96,7 @@ function showMenu(){
   $('lessons').replaceChildren();
   let count=0;
   games.forEach((g,i)=>{
-    const prior=(g.id==='lugares'&&progress['lugares/leo']?.done)||(g.id==='tamales'&&(progress['tamales/leo']?.done||progress['tamales/comparar']?.done))||[g.id,g.id+'/mas',g.id+'/concordancia',g.id+'/concordancia/mas',g.id+'/clase'].some(k=>progress[k]?.done);
+    const prior=(g.id==='lugares'&&progress['lugares/leo']?.done)||(g.id==='tamales'&&(progress['tamales/leo']?.done||progress['tamales/comparar']?.done||progress['tamales/tocar']?.done))||[g.id,g.id+'/mas',g.id+'/concordancia',g.id+'/concordancia/mas',g.id+'/clase'].some(k=>progress[k]?.done);
     const item=link($('lessons'),'',g.id,'lessonLink');
     const img=photo(g.pic,'');item.append(img);
     lines(item,g.title,g.subtitle);
@@ -139,7 +139,7 @@ function navigate(){
   const address=location.hash.slice(1).replace(/\/mas$/,'');
   const [kind,slug]=address.split('/');
   const chosen=kind==='colores'&&placeById(slug);
-  const page=chosen?kind:address==='compras'?'horas':kind==='frases'?'tamales':address;
+  const page=chosen?kind:['compras','horas'].includes(address)?'verbos':kind==='frases'?'tamales':address;
   const g=(walk||location.hash==='#'+longMenu)?games[0]:games.find(g=>g.id===page);
   active=g?.id||'';
   regionSouth=false;pickPlace=null;moving=false;
@@ -148,7 +148,7 @@ function navigate(){
   document.title=(walk?walk.title+' · ':g?g.title+' · ':'')+'Mi tarde en El Barrio';
   if(!g){showMenu();window.scrollTo(0,0);return}
   $('home').hidden=$('help').hidden=false;
-  $('title').textContent=['Indicaciones','El verbo ir','Colores','La hora','Tamales'][games.indexOf(g)];
+  $('title').textContent=['Indicaciones','El verbo ir','Colores','Tamales','El presente'][games.indexOf(g)];
   state=progress[practiceKey()]||{index:0,done:false,misses:[]};
   if(active==='colores'&&state.site!=null)state.at=state.site;
   if(chosen){
