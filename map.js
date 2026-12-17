@@ -6,7 +6,7 @@ const corners=[[-73.942351166084,40.794763581966],[-73.943948996469,40.795443797
 function merc([lng,lat]){
   return [2**26*(lng+180)/360-77228*256,2**25*(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)-98481*256];
 }
-const pt=corners.map(merc);
+let pt=corners.map(merc);
 function project([x,y],[u,v],[a,b]){
   let dx=a-u,dy=b-v,t=((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy);
   return [u+dx*t,v+dy*t];
@@ -18,12 +18,24 @@ const base=$('map'),overlay=$('people'),map=base.getContext('2d'),people=overlay
 // La cámara usa el rumbo de Leo. El eje vertical de la pantalla siempre apunta al frente.
 const between=(i,j,k)=>pt[i].map((a,n)=>a+(pt[j][n]-a)*k);
 pt.push(between(0,3,.64),between(0,1,.5));
-const walkNodes=[8,0,9,1,6,1,0,8];
+// Las entradas son aproximaciones sobre el eje de la calle, no puntos de navegación peatonal.
+pt.push(between(2,3,.94),between(2,3,.285),between(5,0,.1),between(2,3,.51),between(4,1,.48));
+const northPoints=pt;
+// Segunda vista de El Barrio, entre las avenidas Park y Lexington, calles 105 a 107.
+const southPoints=[
+  [-73.946280411651,40.792253642334],[-73.947756703241,40.792877881661],
+  [-73.947272413388,40.793550010991],[-73.945785550181,40.792929704771],
+  [-73.948258778164,40.792208982236],[-73.946773271439,40.791577712478]
+].map(pair=>{const [x,y]=merc(pair);return [x+768,y-640]});
+southPoints[9]=southPoints[0].map((v,i)=>(v+southPoints[1][i])/2);
+const flowerWalk=[8,0,9,1,6,1,0,8];
+let walkNodes=flowerWalk,south=false;
 let pos=pt[8],yaw=angle(pt[8],pt[0]),moving=false;
 let W=0,H=0,D=1,S=1,ox=0,oy=0,rotation=0,cosR=1,sinR=0;
-let aerial=false,tiles=[],mapReady=false,mosaic;
+let aerial=true;
+const maps=new Map(),pending=new Map();
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-const noMotion=()=>reduced.matches||!!state?.still;
+const noMotion=()=>reduced.matches||!!progress.direcciones?.still;
 const shortAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const clamp=(v,low,high)=>Math.min(high,Math.max(low,v));
 function screen([x,y]){
@@ -31,7 +43,7 @@ function screen([x,y]){
 }
 // El plano queda fijo durante cada paso. Se incluyen las cinco calles aun en pantallas estrechas.
 function framing(width,height){
-  const scale=Math.min((width-42)/365,(height-62)/365);
+  const scale=Math.min((width-38)/397,(height-54)/394);
   const bias=10;
   const maxSpan=752*scale;
   let w=width,h=height;
@@ -51,24 +63,26 @@ function camera(){
 }
 function drawCity(c){
   c.fillStyle='#e0e6de';c.fillRect(-4000,-4000,8000,8000);
-  c.save();c.translate(...pt[2]);c.rotate(.506);
+  c.save();c.translate(...pt[2]);c.rotate(angle(pt[2],pt[3]));
+  const block=distance(pt[2],pt[3]),street=distance(pt[2],pt[1]);
   for(let i=-8;i<=8;i++){
     for(let j=-6;j<=6;j++){
-      c.fillStyle='#d4dcd4';c.fillRect(341*j+23,i*178+20,295,138);
-      c.fillStyle='#e3e8e0';c.fillRect(341*j+25,i*178+22,291,134);
+      c.fillStyle='#d4dcd4';c.fillRect(block*j+23,i*street+20,block-46,street-40);
+      c.fillStyle='#e3e8e0';c.fillRect(block*j+25,i*street+22,block-50,street-44);
     }
   }
   for(const [border,color] of [[2,'#bdc7c0'],[0,'#fff']]){
     for(let i=-8;i<=8;i++){
       c.fillStyle=color;
-      c.fillRect(-4000,178*i-12-border,8000,24+border*2);
-      c.fillRect(341*i-17-border,-4000,34+border*2,8000);
+      c.fillRect(-4000,street*i-12-border,8000,24+border*2);
+      c.fillRect(block*i-17-border,-4000,34+border*2,8000);
     }
   }
   c.restore();
 }
 // Rótulos neutros. Se evita escribir encima de Leo o de la flecha.
 function label(a,b,text){
+  const onPhoto=aerial&&maps.has(south);
   const p=screen(pt[a]),q=screen(pt[b]),player=screen(pos);
   let dir=angle(p,q);
   if(dir>Math.PI/2+.025)dir-=Math.PI;
@@ -98,8 +112,8 @@ function label(a,b,text){
   const shift=(x-center)/(vertical?v:u);
   map.translate(mid[0]+u*shift,mid[1]+v*shift);map.rotate(dir);
   map.textAlign='center';map.textBaseline='middle';map.lineWidth=3.6;map.lineJoin='round';
-  map.strokeStyle=aerial?'#111e':'#fff';map.strokeText(text,0,0);
-  map.fillStyle=aerial?'#fff':'#354445';map.fillText(text,0,0);map.restore();
+  map.strokeStyle=onPhoto?'#111e':'#fff';map.strokeText(text,0,0);
+  map.fillStyle=onPhoto?'#fff':'#354445';map.fillText(text,0,0);map.restore();
 }
 function paint(t=0){
   if(!W||!H)return;
@@ -107,14 +121,13 @@ function paint(t=0){
   const c=map;
   c.setTransform(D,0,0,D,0,0);c.save();
   c.translate(ox,oy);c.rotate(rotation);c.scale(S,S);
-  if(aerial&&mapReady)c.drawImage(mosaic,-512,-256,1152,896);
+  if(aerial&&maps.has(south))c.drawImage(maps.get(south),-512,-256,1152,896);
   else drawCity(c);
   c.restore();
-  {
-    label(0,1,'Calle 111');label(2,3,'Calle 112');label(4,5,'Calle 110');
-    label(4,2,Math.min(W,H)<350?'Lexington':'Av. Lexington');
-    label(5,3,Math.min(W,H)<350?'3.ª Avenida':'Tercera Avenida');
-  }
+  const n=south?106:111,compact=Math.min(W,H)<350;
+  label(0,1,'Calle '+n);label(2,3,'Calle '+(n+1));label(4,5,'Calle '+(n-1));
+  label(4,2,south?'Av. Park':compact?'Lexington':'Av. Lexington');
+  label(5,3,south?(compact?'Lexington':'Av. Lexington'):(compact?'3.ª Avenida':'Tercera Avenida'));
   drawPeople(t);
 }
 function fit(){
@@ -167,33 +180,46 @@ function travel(end,heading,walkTime,done){
   };
   frameId=requestAnimationFrame(advance);
 }
-function setLayer(){
-  $('layerName').textContent=aerial?'Ver plano':'Vista aérea';
-  $('credit').textContent=aerial?'© Nueva York · CC BY 4.0':'Calles · NYC OTI';
-  fit();
-}
-async function toggleMap(){
-  if(!mapReady){
-    $('layer').disabled=true;$('layerName').textContent='Cargando…';tiles=[];
-    for(let x=-4;x<=4;x++)for(let y=-2;y<=4;y++){
-      let im=new Image();im.src='aerial/'+x+'_'+y+'.jpg';tiles.push([im,x,y]);
-    }
-    try{
-      await Promise.all(tiles.map(([im])=>im.decode()));
-      // Unir las teselas una sola vez para que no haya huecos al girar el mapa.
-      mosaic=document.createElement('canvas');
-      mosaic.width=9*256;mosaic.height=7*256;
-      const ctx=mosaic.getContext('2d');
-      for(const [tile,x,y] of tiles)ctx.drawImage(tile,(x+4)*256,(y+2)*256,256,256);
-      ctx.fillStyle='rgba(252,250,239,.1)';ctx.fillRect(0,0,mosaic.width,mosaic.height);
-      tiles=[];mapReady=true;
-    }
-    catch{$('layerName').textContent='Volver a intentar';return}
-    finally{$('layer').disabled=false}
+async function loadArea(area){
+  let sources;
+  if(area){
+    const res=await fetch('calle106.json');
+    if(!res.ok)throw new Error('No se pudo cargar la vista aérea.');
+    sources=await res.json();
   }
-  aerial=!aerial;setLayer();
+  const tiles=[];
+  for(let x=-4;x<=4;x++)for(let y=-2;y<=4;y++){
+    const tile=new Image();
+    tile.src=area?sources[tiles.length]:'aerial/'+x+'_'+y+'.jpg';
+    tiles.push([tile,x,y]);
+  }
+  await Promise.all(tiles.map(([im])=>im.decode()));
+  const mosaic=document.createElement('canvas');
+  mosaic.width=9*256;mosaic.height=7*256;
+  const ctx=mosaic.getContext('2d');
+  for(const [tile,x,y] of tiles)ctx.drawImage(tile,(x+4)*256,(y+2)*256,256,256);
+  ctx.fillStyle='rgba(252,250,239,.1)';ctx.fillRect(0,0,mosaic.width,mosaic.height);
+  maps.set(area,mosaic);
 }
-$('layer').onclick=toggleMap;
+function setArea(area){
+  south=area;pt=south?southPoints:northPoints;
+  base.setAttribute('aria-label',south?'Calles 105 a 107, entre las avenidas Park y Lexington':'Calles 110 a 112, entre la avenida Lexington y la Tercera Avenida');
+  if(aerial&&!maps.has(area)&&!pending.has(area)){
+    const task=loadArea(area).catch(()=>{if(south===area)aerial=false}).finally(()=>{
+      pending.delete(area);
+      if(south===area&&active==='direcciones'){layerControls();fit()}
+    });
+    pending.set(area,task);
+  }
+  layerControls();
+}
+function layerControls(){
+  const ready=aerial&&maps.has(south);
+  $('layer').disabled=aerial&&pending.has(south);
+  $('layerName').textContent=$('layer').disabled?'Cargando…':ready?'Ver plano':'Vista aérea';
+  $('credit').textContent=ready?'© Nueva York · CC BY 4.0':'Calles · NYC OTI';
+}
+$('layer').onclick=()=>{aerial=!aerial;setArea(south);fit()};
 
 function drawPeople(t=0){
   if(!W||!H)return;

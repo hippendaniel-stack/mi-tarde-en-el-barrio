@@ -23,7 +23,7 @@ function lines(parent,text,note=''){
 function save(){
   // Preserve progress in other games when more than one tab is open.
   Object.assign(progress,loadProgress());
-  progress[active]=state;
+  progress[active==='direcciones'&&walk?walkKey(walk):active]=state;
   try{localStorage.setItem(stateKey,JSON.stringify(progress))}catch{}
 }
 function mix(list){
@@ -41,7 +41,7 @@ $('dialog').onclick=e=>{
   const d=$('dialog'),r=d.getBoundingClientRect();
   if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
 };
-$('dialog').onclose=()=>$('details').replaceChildren();
+$('dialog').onclose=()=>{$('details').replaceChildren();$('dialog').classList.remove('tour')};
 function stopVoice(){
   ++reading;
   if(window.speechSynthesis)window.speechSynthesis.cancel();
@@ -99,7 +99,9 @@ function showPhoto(n,alt){
   }else $('scene').append(photo(n,alt));
 }
 function resetGame(){
-  stopVoice();state={index:0,done:false,misses:[],still:state.still};
+  stopVoice();
+  const history=walk?{visited:arrived(walk),completedBefore:!!(state.done||state.completedBefore)}:{};
+  state={index:0,done:false,misses:[],still:state.still,...history};
   save();renderGame();
 }
 function finish(){
@@ -127,9 +129,11 @@ function showMenu(){
     const item=link($('lessons'),'',g.id,'lessonLink');
     const img=photo(g.pic,'');item.append(img);
     lines(item,g.title,g.subtitle);
-    const s=progress[g.id];
+    const s=g.id==='direcciones'?walkSummary():progress[g.id];
     if(s?.done)count++;
-    const label=el('span','start',s?.done?'Repasar':s?.started?'Seguir':'Empezar');item.append(label);
+    const label=el('span','start',s?.done?'Repasar':s?.started?'Seguir':'Empezar');
+    if(g.id==='direcciones')label.textContent=s.started?'Mis paseos':'Ver destinos';
+    item.append(label);
   });
   $('overall').textContent=count===5?'¡Muy bien! Completaste las cinco actividades.':count+' de 5 actividades completas';
 }
@@ -138,6 +142,7 @@ function renderGame(){
   const g=games.find(g=>g.id===active);
   const mapGame=active==='direcciones';
   $('world').hidden=!mapGame;$('scene').hidden=mapGame;
+  $('destinations').hidden=!mapGame||!walk;
   $('activity').className=active+(state.done?' completed':'');
   resetPanel();g.render();
   if(mapGame)fit();
@@ -152,14 +157,16 @@ function navigate(){
   if($('dialog').open)$('dialog').close();
   $('scene').replaceChildren();
   Object.assign(progress,loadProgress());
-  const g=games.find(g=>'#'+g.id===location.hash);
+  walk=walks.find(w=>'#'+walkAddress(w)===location.hash)||null;
+  const g=walk?games[0]:games.find(g=>'#'+g.id===location.hash);
   active=g?.id||'';
   $('menu').hidden=!!g;$('activity').hidden=!g;
-  document.title=(g?g.title+' · ':'')+'Mi tarde en El Barrio';
+  document.title=(walk?walk.title+' · ':g?g.title+' · ':'')+'Mi tarde en El Barrio';
   if(!g){showMenu();window.scrollTo(0,0);return}
   $('home').hidden=$('help').hidden=false;
   $('title').textContent=['Indicaciones','Lugares','Colores','Compras','Frases'][games.indexOf(g)];
-  state=progress[active]||{index:0,done:false,misses:[]};
+  state=progress[walk?walkKey(walk):active]||{index:0,done:false,misses:[]};
+  if(active==='direcciones'&&!walk)state={index:0,done:false,misses:[]};
   renderGame();
 }
 $('help').onclick=()=>{
@@ -168,14 +175,20 @@ $('help').onclick=()=>{
   if(active==='direcciones'){
     const label=el('label','motion'),check=el('input');
     check.type='checkbox';check.checked=noMotion();check.disabled=reduced.matches;
-    check.onchange=()=>{state.still=check.checked;save()};
+    check.onchange=()=>{
+      const key='direcciones';
+      const prefs=walk?.pic===6?state:progress[key]||{index:0,done:false,misses:[]};
+      prefs.still=check.checked;progress[key]=prefs;
+      try{localStorage.setItem(stateKey,JSON.stringify({...loadProgress(),[key]:prefs}))}catch{}
+    };
     label.append(check,el('span','','Jugar sin animaciones'));box.append(label);
   }
   lines(box,'Tu progreso se guarda en este navegador.');
   button(box,'Volver al juego',()=>$('dialog').close(),'primary');
+  if(active==='direcciones'&&!walk)return;
   button(box,'Empezar de nuevo',()=>{
     const prompt=modal('¿Empezar de nuevo?');
-    lines(prompt,'Solo se reinicia este juego.');
+    lines(prompt,walk?'Solo se reinicia este paseo.':'Solo se reinicia este juego.');
     button(prompt,'Cancelar',()=>$('dialog').close());
     button(prompt,'Empezar de nuevo',()=>{$('dialog').close();resetGame()},'primary');
   },'link');

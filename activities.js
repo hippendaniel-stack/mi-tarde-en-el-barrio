@@ -1,7 +1,7 @@
 'use strict';
 const games=[
-  {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Guía a Leo hasta la floristería y de vuelta con Ana.',pic:8,render:directions,
-   help:'Leo mira hacia arriba. Lee lo que dice y busca las calles en el mapa. Elige una indicación. El mapa gira con Leo.'},
+  {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Elige uno de los nueve lugares y guía a Leo.',pic:8,render:directions,
+   help:'Elige un destino. Lee lo que dice Leo y busca las calles en el mapa. Leo siempre mira hacia arriba. Elige una indicación. Para ir a otro lugar, toca «Destinos».'},
   {id:'lugares',title:'Los lugares del barrio',subtitle:'Une cada foto con el nombre del lugar.',pic:1,render:places,
    help:'Toca una foto. Después, elige el nombre del lugar. Hay tres fotos en cada grupo.'},
   {id:'colores',title:'¿De qué color es?',subtitle:'Busca los colores en las fotos y el video.',pic:4,render:colors,
@@ -28,46 +28,41 @@ function afterRound(n,last='Terminar'){
 function solved(){state.solved=true;state.started=true;save()}
 // En cada cruce, solo se muestra el destino. La ruta se calcula a partir de las calles.
 const phrases={forward:'Sigue recto.',left:'Gira a la izquierda.',right:'Gira a la derecha.'};
-const requests=[
-  'Estoy en la Tercera Avenida. Quiero llegar a la calle 111.',
-  'Ya estoy en la calle 111. Quiero ir a la avenida Lexington.',
-  'Todavía estoy en la calle 111. ¿Cómo llego a la avenida Lexington?',
-  'Estoy en la avenida Lexington. La floristería está entre las calles 110 y 111.',
-  'Salgo de la floristería. Quiero volver a la calle 111.',
-  'Estoy en la calle 111. Quiero ir a la Tercera Avenida.',
-  'Ana está en la Tercera Avenida, entre las calles 111 y 112.'
-];
 function bearingAt(step){
-  const n=step===0||step===4?step:step-1;
+  if(step===0&&walk?.face!=null)return angle(pt[walkNodes[0]],pt[walk.face]);
+  const n=step===0||(walkNodes===flowerWalk&&step===4)?step:step-1;
   return angle(pt[walkNodes[n]],pt[walkNodes[n+1]]);
 }
 function whichTurn(k){
   const a=shortAngle(angle(pt[walkNodes[k]],pt[walkNodes[k+1]])-bearingAt(k));
   return Math.abs(a)<Math.PI/4?'forward':a>0?'right':'left';
 }
-let firstMap=true;
 function directions(){
-  const i=state.index,atShop=i===4&&!state.back;
+  if(!walk){destinationList();return}
+  setArea(!!walk.south);walkNodes=walk.nodes;
+  const requests=walk.prompts,length=requests.length,isFlower=walk.pic===6;
+  const i=state.index,atShop=isFlower&&i===4&&!state.back;
   pos=pt[walkNodes[i]];yaw=atShop?angle(pt[1],pt[6]):bearingAt(i);
   moving=false;
-  if(firstMap){firstMap=false;toggleMap()}
-  if(state.done||i===7){
+  if(state.done||i===length){
     if(!state.done){state.done=true;save()}
+    if(!isFlower){stopCard(walk);return}
     const extra=state.misses.map(k=>Object.keys(phrases).indexOf(whichTurn(k)));
-    review(Object.values(phrases),'¡Gracias por la flor!',extra);return;
+    review(Object.values(phrases),'¡Gracias por la flor!',extra);
+    $('continue').firstChild.textContent='Otro destino';$('continue').firstChild.href='#direcciones';
+    button($('tools'),'Ver la floristería',()=>openTour(walk),'link');return;
   }
   if(atShop){
-    promptFor('La floristería','¡Una flor para Ana!','Ahora vuelve con Ana.');
-    const img=photo(6,'Flores en la floristería');img.className='flower';$('exercise').append(img);
+    stopCard(walk,true);
     const back=next('Volver con Ana',()=>{
       if(moving)return;
       back.disabled=true;state.back=true;save();
       travel(pos,bearingAt(4),0,renderGame);
     });
-    listen($('tools'),'Una flor para Ana, por favor.');return;
+    return;
   }
   const answer=whichTurn(i);
-  promptFor((i<4?'A la floristería':'De vuelta con Ana')+' · '+(i+1)+' de 7','¿Por dónde voy?',requests[i]);
+  promptFor((isFlower&&i>=4?'De vuelta con Ana':walk.title)+' · '+(i+1)+' de '+length,'¿Por dónde voy?',requests[i]);
   const choices=el('div','options');$('exercise').append(choices);
   if(!state.options||state.options.step!==i){
     state.options={step:i,items:mix(Object.keys(phrases))};save();
@@ -83,7 +78,7 @@ function directions(){
       for(const o of choices.children)o.disabled=true;
       b.classList.add('correct');feedback('¡Bien! '+phrases[key]);
       clearTools();listen($('tools'),phrases[key],'Repetir');
-      state.started=true;state.index++;state.done=state.index===7;save();
+      state.started=true;state.index++;state.done=state.index===length;save();
       const end=pt[walkNodes[i+1]];
       travel(end,angle(pos,end),Math.max(1100,Math.min(2000,distance(pos,end)*7)),renderGame);
     });
