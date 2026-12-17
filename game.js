@@ -7,7 +7,7 @@ function loadProgress(){
 const progress=loadProgress();
 let active='',state,frameId;
 // Guardar los turnos de clase aparte de las actividades anteriores.
-const exerciseKey=id=>id==='direcciones'?id:id==='colores'?'colores/mapa':id+'/leo';
+const exerciseKey=id=>id==='direcciones'?id:id==='colores'?'colores/mapa':id==='tamales'?'tamales/comparar':id+'/leo';
 const practiceKey=()=>active==='direcciones'&&walk?walkKey(walk):exerciseKey(active);
 const el=(tag,cls='',text='')=>{
   const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;return e;
@@ -96,7 +96,7 @@ function showMenu(){
   $('lessons').replaceChildren();
   let count=0;
   games.forEach((g,i)=>{
-    const prior=[g.id,g.id+'/mas',g.id+'/concordancia',g.id+'/concordancia/mas',g.id+'/clase'].some(k=>progress[k]?.done);
+    const prior=(g.id==='tamales'&&progress['tamales/leo']?.done)||[g.id,g.id+'/mas',g.id+'/concordancia',g.id+'/concordancia/mas',g.id+'/clase'].some(k=>progress[k]?.done);
     const item=link($('lessons'),'',g.id,'lessonLink');
     const img=photo(g.pic,'');item.append(img);
     lines(item,g.title,g.subtitle);

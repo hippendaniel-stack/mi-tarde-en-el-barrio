@@ -385,13 +385,10 @@ button.albumLink{min-height:35px;font-size:.97rem}
  .guide{margin:6px 0 10px}
 }
 
-.tamales #instructions{white-space:pre-wrap}
-.tamalOptions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.tamalOptions button{min-height:45px;justify-content:center;text-align:center;padding:8px 5px}
-.tamales .guide dd,.tamales .guide dt{padding:9px 3px}
-.tamales .guide{grid-template-columns:42% 58%}
-@media(max-width:380px){.tamalOptions button{font-size:.9rem}}
-
+.tamalModels p{margin:0;padding:9px 0;border-bottom:1px solid var(--line)}
+.tamalModels p:last-child{border-bottom:0}
+.tamalOptions{grid-template-columns:1fr}
+.tamalOptions button{line-height:1.32}
 .tamales #scene{display:block;background:white;height:auto;overflow:visible}
 .tamalesPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--line);padding-bottom:14px}
 .tamalesPair figure{margin:0;text-align:center}
@@ -405,8 +402,6 @@ button.albumLink{min-height:35px;font-size:.97rem}
 .tamalesPair figcaption span{font-size:.94rem;color:var(--muted)}
 .tamales #tools{margin-top:12px;padding-top:0;border:0}
 .tamales #tools button{min-height:36px;font-size:.9rem}
-.tamales .guide{margin-top:6px}
-.tamales .guide dd,.tamales .guide dt{padding:6px 0}
 @media(max-width:760px),(max-height:650px){
  .tamalesPair .drawing{max-width:166px}
  .tamalesPair{padding-bottom:9px}

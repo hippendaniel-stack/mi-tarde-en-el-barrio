@@ -99,10 +99,19 @@ const examples={
     rows:appointments.map(a=>[a[2],a[3]]),
     example:'Ana dice «A las tres y media». Elige 3:30.'},
   tamales:{title:'En Tamales Lupita',link:'Ejemplos',
-    rows:[['más … que','más grande que'],['tan … como','tan grande como'],['Me gusta más.','Para mí, es mejor que…'],['Gracias por…','¡Gracias por la comida!']],
-    example:'El tamal de pollo es más picante que el de queso.'}
+    models:[
+      'Me gusta más el sabor picante que el suave.',
+      'El tamal de pollo es más grande que el de queso.',
+      'El tamal de queso es más pequeño que el de pollo.'
+    ]}
 };
 function guideContent(parent,g){
+  if(g.models){
+    const list=el('div','tamalModels');
+    for(const model of g.models)list.append(el('p','',model));
+    parent.append(list);
+    return;
+  }
   const list=el('dl','guide');
   for(const [a,b] of g.rows)list.append(el('dt','',a),el('dd','',b));
   parent.append(list,el('p','sample',g.example));
@@ -244,22 +253,33 @@ function showPair(pair){
   scene.append(group);
 }
 
+// Las dos frases de gusto son válidas. El tamaño se compara con el dibujo.
+function tasteRound(a,b){
+  const prefer=(x,y)=>'Me gusta más el sabor '+fillings[x][0]+' que el '+fillings[y][0]+'.';
+  return {pair:[a,b],question:'¿Qué sabor te gusta más?',options:[prefer(a,b),prefer(b,a)]};
+}
+function compareSize(a,adjective,b){
+  return 'El tamal de '+a+' es más '+adjective+' que el de '+b+'.';
+}
 const tamalRounds=[
-  {pair:['pollo','queso'], phrase:'El tamal de pollo es más grande ___ el de queso.', options:['como','por','que'], answer:'que',note:'El de pollo es más grande que el de queso.'},
-  {pair:['queso','frijoles'],phrase:'El tamal de queso es tan grande ___ el de frijoles.',options:['como','que','por'],answer:'como',note:'Los dos son del mismo tamaño.'},
-  {pair:['queso','pollo'],phrase:'El tamal de queso es ___ el de pollo.',options:['más grande que','más pequeño que','tan grande como'],answer:'más pequeño que',note:'El de queso es más pequeño que el de pollo.'},
-  {pair:['pollo','queso'],context:'Leo dice «Me gusta más el tamal de pollo».',phrase:'Para Leo, el tamal de pollo es mejor ___ el de queso.',options:['por','como','que'],answer:'que',note:'Mejor que. Es la opinión de Leo.'},
-  {pair:['piña','frijoles'],context:'A Ana le gusta el de piña. A Leo le gusta el de frijoles.',phrase:'Leo dice «¡Gracias ___ los tamales!».',options:['que','por','como'],answer:'por',note:'Gracias por. Por ejemplo, «¡Gracias por la comida!».'}
+  tasteRound('pollo','queso'),
+  {pair:['pollo','queso'],question:'¿Cuál es más grande?',
+   options:[compareSize('queso','grande','pollo'),compareSize('pollo','grande','queso')],answer:1},
+  {pair:['frijoles','piña'],question:'¿Cuál es más pequeño?',
+   options:[compareSize('frijoles','pequeño','piña'),compareSize('piña','pequeño','frijoles')],answer:0},
+  tasteRound('frijoles','piña'),
+  {pair:['pollo','frijoles'],question:'¿Cómo es el tamal de frijoles?',
+   options:[compareSize('frijoles','grande','pollo'),compareSize('frijoles','pequeño','pollo')],answer:1}
 ];
 function tamales(){
   const shop=findSite(1),g=examples.tamales;
-  const t=tamalRounds[state.index]||tamalRounds[0];
-  showPair(t.pair);
   button($('tools'),'Foto de Tamales Lupita',()=>openTour(shop),'link');
   if(state.done){
-    review(tamalRounds.map(t=>t.phrase.replace('___',t.answer)),'¡Muy bien!');
+    review(state.lines,'Tus frases');
     return;
   }
+  const t=tamalRounds[state.index];
+  showPair(t.pair);
   if(atPlace()!==shop){
     promptFor('Antes de jugar',g.title,'Toca Tamales Lupita en el mapa.');
     guideContent($('exercise'),g);
@@ -271,22 +291,31 @@ function tamales(){
   }
   if(learnFirst())return;
   const last=state.index===tamalRounds.length-1;
-  promptFor((state.index+1)+' de '+tamalRounds.length,state.hit?t.phrase.replace('___',t.answer):t.phrase,t.context);
-  if(state.hit){
-    feedback('¡Muy bien!',t.note);
-    if(last)lines($('exercise'),'¿Qué tamal te gusta más?','Me gusta más el de…');
+  const opinion=t.answer===undefined;
+  const step=(state.index+1)+' de '+tamalRounds.length;
+  const line=state.lines?.[state.index];
+  if(line){
+    promptFor(step,line,opinion?'Lee la frase y pregunta a tu pareja «¿Y a ti?».':'Lee la frase en voz alta.');
     next(last?'Terminar':'Siguiente',()=>{
       if(last){finish();return}
-      state.index++;state.hit=false;commitTurn();
-    });return;
+      state.index++;commitTurn();
+    });
+    if(opinion)button($('tools'),'Cambiar mi respuesta',()=>{
+      state.lines.pop();commitTurn();
+    },'link');
+    return;
   }
+  promptFor(step,t.question,opinion?'Elige tu respuesta.':'Mira los dibujos. Elige una frase.');
   const options=el('div','options tamalOptions');
   $('exercise').append(options);
-  for(const choice of t.options){
+  for(const [i,choice] of t.options.entries()){
     const b=button(options,choice,()=>{
-      if(choice===t.answer){state.hit=true;commitTurn();return}
+      if(opinion||i===t.answer){
+        if(!state.lines)state.lines=[];
+        state.lines[state.index]=choice;commitTurn();return;
+      }
       recordError(state.index);b.disabled=true;b.classList.add('incorrect');
-      feedback('Otra vez.',t.note,false);
+      feedback('Mira otra vez.',t.options[t.answer],false);
     });
   }
 }

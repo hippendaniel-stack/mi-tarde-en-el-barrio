@@ -8,8 +8,8 @@ const games=[
    help:'Toca los nombres del mapa. Elige el color de cada cosa. Fíjate en el género y el número. Para visitar Santa Cecilia, toca «Calle 106».'},
   {id:'horas',title:'¡A tiempo!',subtitle:'Toca el lugar y elige la hora.',pic:6,render:meet,
    help:'Toca el lugar en el mapa. Después, elige la hora. Toca «Las horas» para ver los ejemplos.'},
-  {id:'tamales',title:'En Tamales Lupita',subtitle:'Ve con Leo y compara dos tamales.',pic:1,render:tamales,
-   help:'Toca Tamales Lupita en el mapa. Lee las frases y elige una opción. Toca «Ejemplos» para ver las palabras. Mira los dibujos para comparar los tamales. Los sabores son ejemplos para la clase.'}
+  {id:'tamales',title:'En Tamales Lupita',subtitle:'Compara los tamales y di qué sabor te gusta más.',pic:1,render:tamales,
+   help:'Toca Tamales Lupita en el mapa. Mira los dibujos. Elige una frase y léela en voz alta. ¿Qué sabor te gusta más? Tú decides. Toca «Ejemplos» para ver las frases. Los sabores son ejemplos para la clase.'}
 ];
 function next(label='Siguiente',fn){
   return button($('continue'),label,fn,'primary');
