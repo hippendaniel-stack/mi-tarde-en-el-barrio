@@ -73,33 +73,51 @@ function sendLeo(w,arrive){
   frameId=requestAnimationFrame(step);
 }
 function commitTurn(){save();renderGame()}
-const phraseInfo=[
-  ['Hay herramientas y escaleras en la entrada.','Necesito herramientas para arreglar una silla.','En la ferretería hay herramientas.'],
-  ['Aquí hacen tamales de maíz.','Quiero comer un tamal de queso.','En Tamales Lupita hay tamales.'],
-  ['Aquí me cortan el pelo.','Quiero cortarme el pelo.','En el salón de belleza me corto el pelo.'],
-  ['Hay fotos de peces en la puerta.','Quiero ver el pescado fresco.','En la pescadería hay pescado fresco.'],
-  ['Veo una cruz y una puerta roja.','Quiero ver la cruz de la calle 112.','En la iglesia hay una cruz.'],
-  ['Es una tienda pequeña con fruta en el letrero.','Necesito pan y una botella de agua.','En la bodega hay pan y leche.'],
-  ['Veo muchos ramos de flores.','Quiero oler las flores.','En la floristería hay flores.'],
+// Ana usa una frase corta. La segunda frase da más información sin marcar el mapa.
+const anaPlaces=[
+  ['Estoy a la derecha de la iglesia.', 'Estoy en la calle 112.', '¿De qué color es la tienda?'],
+  ['Como tamales.', 'Estoy en la calle 112.', '¿Te gustan los tamales?'],
+  ['Aquí me corto el pelo.', 'Estoy al lado de Tamales Lupita.', '¿Tienes el pelo largo o corto?'],
+  ['Aquí hay pescado.', 'Estoy en la Tercera Avenida.', '¿Te gusta el pescado?'],
+  ['Estoy en la iglesia.', 'Estoy en la calle 112.', '¿Hay una iglesia en tu barrio?'],
+  ['Hay pan y leche.', 'Estoy al lado de la floristería.', '¿Qué hay en la tienda de tu barrio?'],
+  ['Veo muchas flores.', 'Estoy al lado de la bodega.', '¿De qué color son las flores?'],
   null,
-  ['Veo una mujer pintada en una pared.','Quiero ver arte en la calle 111.','En el mural hay una mujer y una bicicleta.']
+  ['Veo arte en la calle.', 'Estoy en la calle 111.', 'Mira el video. ¿Hay arte en tu calle?']
+];
+function anaRounds(){
+  // Empezar con un nombre del mapa y seguir con palabras de uso diario.
+  return [4,1,...mix([3,5,6]),mix([0,2,8])[0]];
+}
+const phraseInfo=[
+  ['Necesito herramientas para arreglar una silla.','En la ferretería hay herramientas.'],
+  ['Quiero comer un tamal de queso.','En Tamales Lupita hay tamales.'],
+  ['Quiero cortarme el pelo.','En el salón de belleza me corto el pelo.'],
+  ['Quiero ver el pescado fresco.','En la pescadería hay pescado fresco.'],
+  ['Quiero ver la cruz de la calle 112.','En la iglesia hay una cruz.'],
+  ['Necesito pan y una botella de agua.','En la bodega hay pan y leche.'],
+  ['Quiero oler las flores.','En la floristería hay flores.'],
+  null,
+  ['Quiero ver arte en la calle 111.','En el mural hay una mujer y una bicicleta.']
 ];
 const mainStops=[0,1,2,3,4,5,6,8];
 function challenge(){
   const search=active==='lugares';
-  if(!state.deck){
-    state.deck=mix(mainStops).slice(0,6);state.lines=[];save();
+  // Una partida abierta sin respuestas también empieza por la frase más fácil.
+  if(!state.deck||(search&&!state.anaIntro&&!state.started&&!state.index&&!state.hit)){
+    if(search)state.anaIntro=true;
+    state.deck=search?anaRounds():mix(mainStops).slice(0,6);state.lines=[];save();
   }
   const pic=state.deck[state.index],target=findSite(pic);
-  if(state.done){review(state.lines,search?'¡Encontraste a Ana!':'¡Leo llegó!');return}
+  if(state.done){review(state.lines,search?'¡Muy bien!':'¡Leo llegó!');return}
   const label=(state.index+1)+' de '+state.deck.length;
   if(state.hit){
     sitePhoto(target,target.title);
-    promptFor(label,search?'¡Encontraste a Ana!':'¡Ya estoy aquí!',state.lines.at(-1));
+    promptFor(label,search?'¡Aquí está Ana!':'¡Ya estoy aquí!',state.lines.at(-1));
     classQuestion(target);
     next(state.index+1===state.deck.length?'Terminar':'Siguiente',()=>{
       if(state.index+1===state.deck.length){finish();return}
-      state.index++;state.hit=false;state.notice='';state.draft='';commitTurn();
+      state.index++;state.hit=false;state.more=false;state.notice='';state.draft='';commitTurn();
     });return;
   }
   function visit(w){
@@ -108,18 +126,22 @@ function challenge(){
         state.hit=true;
         state.lines.push(search?'Ana está en '+placeName(w)+'.':goPhrase(w));
       }else{
-        state.notice='Estoy en '+placeName(w)+'. '+phraseInfo[w.pic][2];
+        state.notice=search?'Ana no está aquí.':'Estoy en '+placeName(w)+'. '+phraseInfo[w.pic][1];
+        if(search)state.more=true;
         state.draft='';recordError(state.index);
       }
       commitTurn();
     });
   }
   if(search){
-    promptFor(label,'¿Dónde está Ana?', 'Ana dice «'+phraseInfo[pic][0]+'»');
-    lines($('exercise'),'Toca un lugar del mapa para enviar a Leo.');
+    const [first,second]=anaPlaces[pic];
+    const extra=state.more||!!state.notice;
+    promptFor(label,'¿Dónde está Ana?', 'Ana dice «'+first+(extra?' '+second:'')+'»');
+    lines($('exercise'),'Toca un lugar en el mapa.');
+    if(!extra)button($('tools'),'Otra frase',()=>{state.more=true;commitTurn()},'link');
     mapChoice(visit,false);
   }else{
-    promptFor(label,'¿Adónde voy?', 'Leo dice «'+phraseInfo[pic][1]+'»');
+    promptFor(label,'¿Adónde voy?', 'Leo dice «'+phraseInfo[pic][0]+'»');
     const form=el('form','command'),field=el('input','classInput');
     const prompt=el('label','','Escribe una frase con «Ve a…» o «Ve al…».');
     field.type='text';field.maxLength=70;field.autocomplete='off';field.spellcheck=false;
@@ -140,7 +162,10 @@ function challenge(){
     };
     button($('tools'),'Ver un ejemplo',()=>{lines(modal('Un ejemplo'),'Quiero leer un libro.','Ve a la biblioteca.')},'link');
   }
-  if(state.notice)feedback(state.notice,search?'Ana no está aquí. Prueba en otro lugar.':'Necesito ir a otro lugar. Escribe otra frase.',false);
+  if(state.notice){
+    if(search)feedback('Ana no está aquí.','Toca otro lugar.',false);
+    else feedback(state.notice,'Necesito ir a otro lugar. Escribe otra frase.',false);
+  }
 }
 const appointments=[
   [8,'Ana',15,'a las tres y cuarto'],
@@ -202,6 +227,6 @@ const observe=[
 ];
 function classQuestion(w){
   const note=el('div','look');
-  note.append(el('strong','','En clase'),el('p','',observe[w.pic]));
+  note.append(el('strong','','En clase'),el('p','',active==='lugares'?anaPlaces[w.pic][2]:observe[w.pic]));
   $('exercise').append(note);
 }

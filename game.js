@@ -74,7 +74,8 @@ function finish(){
 }
 function review(words,heading='¡Muy bien!',extra=state.misses){
   const practice=new Set(extra);
-  promptFor('Actividad completa',heading,'Repasa las frases.',practice.size?'Primero, practica las frases en azul.':'');
+  if(active==='lugares')promptFor('Fin',heading,'Lee las frases.');
+  else promptFor('Actividad completa',heading,'Repasa las frases.',practice.size?'Primero, practica las frases en azul.':'');
   const ordered=words.map((es,i)=>({es,again:practice.has(i)})).sort((a,b)=>Number(b.again)-Number(a.again));
   const panel=el('div','review');
   for(const {es,again} of ordered){

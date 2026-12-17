@@ -3,7 +3,7 @@
 [Abre el mapa de El Barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/) para practicar español A1 en Nueva York. Toca el nombre de un lugar para ver su foto y su dirección. Desde allí puedes ir con Leo, practicar colores o formar frases. Para ver Santa Cecilia, toca «Calle 106». Para volver, toca «Calles 110–112».
 
 1. [¿Por dónde voy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#direcciones) Elige un destino en el mapa. Dale indicaciones a Leo para llegar. Puedes ir por distintos caminos.
-2. [¿Dónde está Ana?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Lee la pista de Ana. Toca el nombre de un lugar para enviar a Leo. Si no está allí, sigue buscando.
+2. [¿Dónde está Ana?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Lee lo que dice Ana. Toca un lugar en el mapa. Leo va allí. ¿Necesitas ayuda? Toca «Otra frase».
 3. [Los colores del barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Lleva a Leo a un lugar y completa las frases de la foto. Hay veinte frases en nueve lugares. Puedes consultar tus respuestas en «Mi álbum».
 4. [¡A tiempo!](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#horas) Lee la hora de la cita y lleva a Leo al lugar indicado. Caminar o esperar lleva cinco minutos. El reloj avanza solo cuando juegas.
 5. [Leo, ve a…](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#frases) Lee lo que necesita Leo y escribe una indicación con «Ve a la…», «Ve al…» o «Ve a…». Leo va al lugar que escribes.
