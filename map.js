@@ -109,10 +109,129 @@ function label(a,b,text){
     }
   }
   const shift=(x-center)/(vertical?v:u);
-  map.translate(mid[0]+u*shift,mid[1]+v*shift);map.rotate(dir);
+  const sx=mid[0]+u*shift,sy=mid[1]+v*shift;
+  streetText.push(box(sx,sy,vertical?size+3:2*half+3,vertical?2*half+3:size+3));
+  map.translate(sx,sy);map.rotate(dir);
   map.textAlign='center';map.textBaseline='middle';map.lineWidth=3.6;map.lineJoin='round';
   map.strokeStyle=onPhoto?'#111e':'#fff';map.strokeText(text,0,0);
   map.fillStyle=onPhoto?'#fff':'#354445';map.fillText(text,0,0);map.restore();
+}
+// Todos los sitios del plano comparten el mismo estilo, incluido el destino.
+// La posición no depende de la respuesta ni del itinerario elegido.
+function mapPlaces(){
+  const list=walks.filter(w=>!!w.south===south).map(w=>({
+    id:w.goal,name:w.title,short:w.id==='salon'?'El salón':w.title
+  }));
+  if(walk?.id==='floristeria')list.push({id:walk.start,name:'Ana',short:'Ana'});
+  return list;
+}
+function box(x,y,w,h){return {x,y,w,h}}
+function intersects(a,b,gap=0){
+  return Math.abs(a.x-b.x)<(a.w+b.w)/2+gap && Math.abs(a.y-b.y)<(a.h+b.h)/2+gap;
+}
+const streetText=[];
+function planPlaces(places){
+  const size=clamp(Math.min(W,H)/37,11,15),tight=Math.min(W,H)<420;
+  map.font='bold '+size+'px Arial, sans-serif';
+  const [px,py]=screen(pos),d=clamp(S*.84,.78,1.15);
+  // Se reserva el espacio de Leo y de su flecha. Al andar, Leo sube en pantalla.
+  const player=box(px,py-12*d,41*d,66*d);
+  const path=box(px,py/2,41*d,py+40*d);
+  const corners=pt.slice(0,6).map(p=>box(...screen(p),12,12));
+  const roads=blocks.map(([i,j])=>{
+    const [x,y]=screen(pt[i]),[u,v]=screen(pt[j]);
+    return box((x+u)/2,(y+v)/2,Math.abs(u-x)+12,Math.abs(v-y)+12);
+  });
+  const anchors=places.map(p=>box(...screen(pt[p.id]),12,12));
+  const pad=tight?4:7,margin=tight?3:6;
+  const candidates=places.map(({id,name,short},index)=>{
+    const {x,y}=anchors[index],road=alongBlock[id];
+    const vertical=road&&Math.abs(Math.sin(angle(screen(pt[road[0]]),screen(pt[road[1]]))))>.7;
+    const choices=[];
+    const lines=[short];
+    if(short==='Tamales Lupita')lines.push('Tamales\nLupita');
+    if(name!==short&&!tight)lines.push(name);
+    for(const text of lines){
+      const rows=text.split('\n');
+      const w=Math.ceil(Math.max(...rows.map(s=>map.measureText(s).width)))+pad*2;
+      const h=Math.ceil((size+2)*rows.length)+(tight?5:8);
+      for(const [u,v] of [[0,-1],[0,1],[-1,0],[1,0]]){
+        const across=!road||vertical===!!u;
+        for(const gap of (tight?[16,25,40,58]:[25,39,57,80])){
+          for(const shift of [0,-.32,.32,-.55,.55,-.8,.8,-1.05,1.05,-1.4,1.4]){
+            const a=x+u*(w/2+gap)+v*shift*w;
+            const b=y+v*(h/2+gap)+u*shift*h;
+            const card=box(clamp(a,w/2+margin,W-w/2-margin),clamp(b,h/2+margin,H-h/2-margin),w,h);
+            const dx=clamp(x,card.x-w/2,card.x+w/2)-x;
+            const dy=clamp(y,card.y-h/2,card.y+h/2)-y;
+            const dist=Math.hypot(dx,dy);
+            if(dist<12||intersects(card,player,2)||streetText.some(r=>intersects(r,card,2)))continue;
+            let cost=dist*1.45+Math.hypot(card.x-x,card.y-y)*.45+(across?0:21);
+            if(text!==name)cost+=text===short?8:7;
+            if(!tight&&text!==name)cost+=14;
+            if(intersects(card,path,1))cost+=3000;
+            if(roads.some(r=>intersects(r,card)))cost+=37;
+            if(corners.some(r=>intersects(r,card)))cost+=80;
+            if(anchors.some(r=>intersects(r,card,1)))cost+=130;
+            choices.push({...card,cost,rows,ax:x,ay:y,dx,dy,dist});
+          }
+        }
+      }
+    }
+    return choices.sort((a,b)=>a.cost-b.cost);
+  });
+  // Colocar primero los sitios con menos espacio libre. Probar también el orden
+  // inverso, para distribuir los dos pares de comercios que están casi juntos.
+  const bySpace=candidates.slice().sort((a,b)=>(b[0]?.cost||0)-(a[0]?.cost||0));
+  function cutsLine(c,other){
+    for(const t of [.25,.5,.75,1]){
+      if(Math.abs(c.ax+c.dx*t-other.x)<other.w/2+2&&Math.abs(c.ay+c.dy*t-other.y)<other.h/2+2)return true;
+    }
+    return false;
+  }
+  const conflict=(a,b)=>intersects(a,b,3)||cutsLine(a,b)||cutsLine(b,a);
+  let best,score=Infinity;
+  for(const order of [bySpace,candidates,candidates.slice().reverse(),bySpace.slice().reverse()]){
+    const labels=[];let total=0;
+    for(const choices of order){
+      const card=choices.find(c=>!labels.some(other=>conflict(c,other)));
+      if(!card){total=Infinity;break}
+      labels.push(card);total+=card.cost;
+    }
+    if(total<score){score=total;best=labels}
+  }
+  if(best)return best;
+  // En pantallas muy pequeñas, conservar los nombres aunque una línea deba acortarse.
+  const fallback=[];
+  for(const choices of bySpace){
+    const card=choices.find(c=>!fallback.some(other=>intersects(c,other,1)));
+    if(card)fallback.push(card);
+  }
+  return fallback;
+}
+function drawPlaces(){
+  map.save();
+  const places=mapPlaces();
+  const cards=planPlaces(places);
+  const ink='#203643';
+  map.lineJoin='round';map.lineCap='round';
+  for(const {ax,ay,dx,dy,dist} of cards){
+    const inset=Math.min(14,dist*.57);
+    const x=ax+dx*inset/dist,y=ay+dy*inset/dist;
+    map.beginPath();map.moveTo(x,y);map.lineTo(ax+dx,ay+dy);
+    map.strokeStyle='#fff';map.lineWidth=3.6;map.stroke();
+    map.strokeStyle=ink;map.lineWidth=1.4;map.stroke();
+    map.beginPath();map.arc(x,y,3.2,0,Math.PI*2);
+    map.fillStyle=ink;map.fill();map.strokeStyle='#fff';map.lineWidth=1.5;map.stroke();
+  }
+  map.textAlign='center';map.textBaseline='middle';
+  for(const {x,y,w,h,rows} of cards){
+    map.beginPath();map.roundRect(x-w/2,y-h/2,w,h,3);
+    map.fillStyle='#fffffff5';map.fill();map.lineWidth=1;map.strokeStyle='#536874';map.stroke();
+    map.fillStyle=ink;
+    rows.forEach((s,i)=>map.fillText(s,x,y+.5+(i-(rows.length-1)/2)*13));
+  }
+  map.restore();
 }
 function paint(t=0){
   if(!W||!H)return;
@@ -123,10 +242,12 @@ function paint(t=0){
   if(aerial&&maps.has(south))c.drawImage(maps.get(south),-512,-256,1152,896);
   else drawCity(c);
   c.restore();
+  streetText.length=0;
   const n=south?106:111,compact=Math.min(W,H)<350;
   label(0,1,'Calle '+n);label(2,3,'Calle '+(n+1));label(4,5,'Calle '+(n-1));
   label(4,2,south?'Av. Park':compact?'Lexington':'Av. Lexington');
   label(5,3,south?(compact?'Lexington':'Av. Lexington'):(compact?'3.ª Avenida':'Tercera Avenida'));
+  drawPlaces();
   drawPeople(t);
 }
 function fit(){
@@ -202,7 +323,8 @@ async function loadArea(area){
 }
 function setArea(area){
   south=area;pt=south?southPoints:northPoints;
-  base.setAttribute('aria-label',south?'Calles 105 a 107, entre las avenidas Park y Lexington':'Calles 110 a 112, entre la avenida Lexington y la Tercera Avenida');
+  const areaTitle=south?'Calles 105 a 107, entre las avenidas Park y Lexington':'Calles 110 a 112, entre la avenida Lexington y la Tercera Avenida';
+  base.setAttribute('aria-label',areaTitle+'. '+mapPlaces().map(p=>p.name).join(', ')+'.');
   if(aerial&&!maps.has(area)&&!pending.has(area)){
     const task=loadArea(area).catch(()=>{if(south===area)aerial=false}).finally(()=>{
       pending.delete(area);
