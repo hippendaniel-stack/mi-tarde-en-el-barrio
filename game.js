@@ -6,7 +6,9 @@ function loadProgress(){
 }
 const progress=loadProgress();
 let active='',state,frameId,extraPractice=false;
-const practiceKey=()=>active==='direcciones'&&walk?walkKey(walk):active+(extraPractice?'/mas':'');
+// Las nuevas frases se guardan aparte. Se conserva el crédito de la serie anterior.
+const exerciseKey=(id,more)=>(id==='colores'?'colores/concordancia':id)+(more?'/mas':'');
+const practiceKey=()=>active==='direcciones'&&walk?walkKey(walk):exerciseKey(active,extraPractice);
 const el=(tag,cls='',text='')=>{
   const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;return e;
 };
@@ -94,14 +96,16 @@ function showMenu(){
   $('lessons').replaceChildren();
   let count=0;
   games.forEach((g,i)=>{
-    const additional=progress[g.id+'/mas'];
+    const additional=progress[exerciseKey(g.id,true)];
+    const priorColors=g.id==='colores'&&(progress.colores?.done||progress['colores/mas']?.done);
     const resumeExtra=additional?.started&&!additional.done;
     const item=link($('lessons'),'',resumeExtra?g.id+'/mas':g.id,'lessonLink');
     const img=photo(g.pic,'');item.append(img);
     lines(item,g.title,g.subtitle);
-    const s=g.id==='direcciones'?walkSummary():progress[g.id];
-    if(s?.done||additional?.done)count++;
+    const s=g.id==='direcciones'?walkSummary():progress[exerciseKey(g.id,false)];
+    if(s?.done||additional?.done||priorColors)count++;
     const label=el('span','start',s?.done?'Repasar':s?.started?'Seguir':'Empezar');
+    if(priorColors&&!s?.started&&!s?.done)label.textContent='Nuevas frases';
     if(resumeExtra)label.textContent='Seguir';
     if(g.id==='direcciones')label.textContent=s.started?'Mis paseos':'Ver destinos';
     item.append(label);

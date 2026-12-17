@@ -243,3 +243,26 @@ button.albumLink{min-height:35px;font-size:.97rem}
  .direcciones .options{grid-template-columns:1fr 1fr}
  .direcciones .options button{min-height:54px;padding:9px;font-size:.96rem}
 }
+
+/* El pie de foto siempre queda fuera de la imagen y de los controles del video. */
+.colores #scene{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.colores #scene>img,.colores #scene>video{position:static;min-height:0;grid-row:1}
+.placeCaption{grid-row:2;width:100%;padding:10px 12px;background:white;text-align:center;border-top:1px solid var(--line);font-weight:600}
+.placeCaption button.link{font-size:.91rem;min-height:0;padding:2px 0;margin-left:18px}
+.colorOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.colorOptions button{justify-content:center;text-align:center}
+.colores #feedback .note{margin-top:6px}
+.colores #instructions .phrase>span:first-child{font-size:1rem}
+@media(max-width:760px),(orientation:portrait) and (max-width:1180px){
+  .placeCaption{font-size:.95rem;padding:6px 10px;border-bottom:1px solid var(--line)}
+  .colores #instructions{margin-top:7px}
+  .colores #exercise{margin-top:12px}
+  .colores #scene{height:clamp(204px,36dvh,425px)}
+  .colores.completed #scene{height:clamp(155px,26dvh,240px)}
+  .colores #feedback{margin-top:10px}
+  .colorOptions.answered button:not(.correct){display:none}
+  .colorOptions.answered .correct{grid-column:1/-1}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .colores #scene,.colores.completed #scene{height:100%}
+}

@@ -4,8 +4,8 @@ const games=[
    help:'Hay varios caminos. Elige una indicación y Leo camina hasta la próxima esquina o hasta su destino. Leo siempre mira hacia arriba. Puedes volver por la misma calle. Usa las tres calles y las dos avenidas del mapa. En «Varios lugares», visita las paradas en orden. Tú eliges el camino.'},
   {id:'lugares',title:'Los lugares del barrio',subtitle:'Une cada foto con el nombre del lugar.',pic:1,render:places,
    moreHelp:'Elige una foto y una frase que describe lo que puedes hacer allí.',help:'Toca una foto. Después, elige el nombre del lugar. Hay tres fotos en cada grupo.'},
-  {id:'colores',title:'¿De qué color es?',subtitle:'Busca los colores en las fotos y el video.',pic:4,render:colors,
-   moreHelp:'Elige el color y la forma correcta del adjetivo. ¿Hay una cosa o varias?',help:'Mira la foto o el video. Elige un color para completar la frase.'},
+  {id:'colores',title:'¿De qué color es?',subtitle:'Completa las frases con el color y la forma correcta.',pic:4,render:colors,
+   moreHelp:'¿Qué describes? En «las ventanas del edificio», el color describe las ventanas. Por eso decimos «las ventanas del edificio son blancas».',help:'Mira la foto o el video. Elige el color y fíjate en el género y el número. Decimos «el libro rojo», «la mesa roja», «los libros rojos» y «las mesas rojas».'},
   {id:'compras',title:'En la tienda',subtitle:'Lee los pedidos y elige las cantidades.',pic:6,render:shopping,
    moreHelp:'Lee todo el pedido. A veces ya hay productos en la cesta. Usa + y − para cambiar las cantidades.',help:'Lee el pedido. Toca + para añadir y − para quitar. Al final, toca «Comprobar».'},
   {id:'frases',title:'Ordena la frase',subtitle:'Pon las palabras en orden.',pic:5,render:sentences,
@@ -224,53 +224,108 @@ function places(){
   if(matches.length===3)completeSet();
 }
 
+// La concordancia depende del primer sustantivo, también en «las ruedas de la bicicleta».
+// Cada par ofrece dos colores posibles con las mismas variaciones de género y número.
 const starterColors=[
-  [8,'La bicicleta','azul',['roja','azul','verde']],
-  [4,'La puerta','roja',['roja','amarilla','blanca']],
-  [6,'Las hojas','verdes',['blancas','negras','verdes']],
-  [7,'El poste de luz','negro',['amarillo','negro','azul']],
-  [3,'Las letras grandes','azules',['azules','rojas','negras']]
+  [4,'La puerta','rojo','blanco'],
+  [7,'Los ladrillos','rojo','amarillo'],
+  [6,'Las hojas','verde','azul'],
+  [1,'El toldo','rojo','negro'],
+  [5,'Las letras grandes','rojo','negro'],
+  [4,'Los barrotes','negro','blanco'],
+  [8,'La bicicleta','azul','verde'],
+  [7,'El poste de luz','negro','amarillo']
 ];
 const extendedColors=[
-  [1,'El toldo','rojo',['roja','rojo','azul','rojos']],
-  [8,'La pared','rosa',['negra','verdes','rosa','azules']],
-  [4,'La verja','negra',['negra','negro','blanca','negras']],
-  [6,'Las hojas','verdes',['verde','amarillas','blancas','verdes']],
-  [0,'El fondo del letrero','azul',['azules','azul','rojo','rojas']],
-  [3,'Las letras grandes','azules',['negras','azul','azules','verde']],
-  [4,'La puerta','roja',['rojas','rojo','azul','roja']],
-  [7,'El poste de luz','negro',['negro','negra','negros','verde']]
+  [8,'Las ruedas de la bicicleta','negro','rojo'],
+  [1,'Los números del toldo','blanco','rojo'],
+  [4,'La cruz del letrero','negro','rojo'],
+  [0,'El fondo del letrero','azul','verde'],
+  [3,'Los marcos de las puertas','negro','blanco'],
+  [7,'Las puertas de la iglesia','rojo','negro'],
+  [8,'El asiento de la bicicleta','negro','amarillo'],
+  [2,'La persiana del salón','gris','verde'],
+  [4,'Los barrotes de la verja','negro','rojo'],
+  [5,'El borde de las letras grandes','blanco','rojo'],
+  [3,'Las letras grandes del letrero','azul','verde'],
+  [6,'Las hojas del ramo','verde','azul']
 ];
-const isPlural=obj=>/^(Las|Los) /.test(obj);
-function colorLine([,obj,word]){
-  return obj+(isPlural(obj)?' son ':' es ')+word+'.';
+function colorTask([pic,subject,base,other],advanced){
+  const [article,noun]=subject.split(' ');
+  const head=article.toLowerCase()+' '+noun;
+  const feminine=article==='La'||article==='Las',plural=article==='Los'||article==='Las';
+  const changes=base.endsWith('o');
+  const stem=subject+(plural?' son ':' es ');
+  const place=walks.find(w=>w.pic===pic).title;
+  const gender=feminine?'femenino':'masculino',number=plural?'plural':'singular';
+  const form=(color,f,p)=>{
+    if(color.endsWith('o'))return color.slice(0,-1)+(f?'a':'o')+(p?'s':'');
+    return color+(p?(color.endsWith('e')?'s':'es'):'');
+  };
+  const answer=form(base,feminine,plural);
+  const choices=[];
+  for(const color of [base,other]){
+    for(const f of changes?[false,true]:[feminine]){
+      for(const p of [false,true]){
+        if(!advanced&&f!==feminine&&p!==plural)continue;
+        const text=form(color,f,p);
+        const problems=[];
+        if(color!==base)problems.push('el color');
+        if(f!==feminine)problems.push('el género');
+        if(p!==plural)problems.push('el número');
+        const what=problems.length===3?'el color, el género y el número':problems.join(' y ');
+        const help=f!==feminine||p!==plural
+          ?'Busca la forma en '+(changes?gender+' ':'')+number+' para «'+head+'».'
+          :'Mira otra vez '+head+'.';
+        choices.push({text,issue:what?'Revisa '+what+'.':'',help});
+      }
+    }
+  }
+  const note=changes?'«'+head+'» y «'+answer+'» van en '+gender+' '+number+'.'
+    :'«'+base+'» tiene la misma forma en masculino y femenino. En plural se dice «'+form(base,false,true)+'».';
+  return {pic,place,subject,stem,answer,choices,note};
+}
+function colorPhoto(task,video=false){
+  const scene=$('scene'),caption=el('div','placeCaption',task.place);
+  scene.replaceChildren();
+  // La foto permite ver las ruedas sin que las tapen los controles.
+  if(video)showPhoto(task.pic,task.subject);
+  else scene.append(photo(task.pic,task.subject));
+  if(task.pic===8){
+    button(caption,video?'Ver la foto':'Ver el video',()=>colorPhoto(task,!video),'link');
+  }
+  scene.append(caption);
 }
 function colors(){
-  const colorTasks=extraPractice?extendedColors:starterColors;
-  if(state.done){review(colorTasks.map(colorLine),'¡Qué colores!');return}
-  const i=state.index,task=colorTasks[i],[pic,obj,word,options]=task;
-  const sentence=colorLine(task);
-  const plural=isPlural(obj);
-  const q='¿De qué color '+(plural?'son ':'es ')+obj.toLowerCase()+'?';
-  promptFor('Color '+(i+1)+' de '+colorTasks.length,q,obj+(plural?' son…':' es…'));
-  showPhoto(pic,obj);
-  const choices=el('div','options');$('exercise').append(choices);
-  for(const answer of options){
-    const b=button(choices,answer,()=>{
-      if(answer!==word){
+  const tasks=(extraPractice?extendedColors:starterColors).map(row=>colorTask(row,extraPractice));
+  if(state.done){
+    colorPhoto(tasks[state.misses[0]??0]);
+    review(tasks.map(t=>t.place+' · '+t.stem+t.answer+'.'),'¡Qué colores!');
+    return;
+  }
+  const i=state.index,task=tasks[i];
+  promptFor('Frase '+(i+1)+' de '+tasks.length,task.stem+'___.','Elige el color y la forma correcta.');
+  colorPhoto(task);
+  const choices=el('div','options colorOptions');$('exercise').append(choices);
+  // Se conserva el orden al volver a la misma pregunta.
+  if(!state.order?.length){state.order=mix(task.choices.map((_,n)=>n));save()}
+  for(const index of state.order){
+    const {text,issue,help}=task.choices[index];
+    const b=button(choices,text,()=>{
+      if(issue){
         recordError(i);b.classList.add('incorrect');b.disabled=true;
-        feedback(extraPractice?'Revisa el color y la forma del adjetivo.':obj+(plural?' no son ':' no es ')+answer+'.','Prueba otra vez.',false);return;
+        feedback(issue,help,false);return;
       }
       solved();reveal();
     });
   }
   function reveal(){
-    for(const b of choices.children){b.classList.toggle('correct',b.textContent===word);b.disabled=true}
-    clearTools();feedback(sentence);afterRound(colorTasks.length);
-
+    for(const b of choices.children){b.classList.toggle('correct',b.textContent===task.answer);b.disabled=true}
+    choices.classList.add('answered');
+    feedback(task.stem+task.answer+'.',task.note);
+    afterRound(tasks.length);
   }
   if(state.solved)reveal();
-
 }
 const items=['Tamales','Flores','Botellas de agua'];
 

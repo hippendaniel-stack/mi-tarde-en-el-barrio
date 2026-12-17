@@ -4,13 +4,17 @@
 
 1. [¿Por dónde voy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#direcciones) Elige uno de los nueve destinos y guía a Leo por las calles.
 2. [Los lugares del barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Une seis fotos con sus nombres.
-3. [¿De qué color es?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Busca colores en fotos y en un video.
+3. [¿De qué color es?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Completa ocho frases con el color, el género y el número correctos.
 4. [En la tienda](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#compras) Prepara los pedidos y revisa las cantidades.
 5. [Ordena la frase](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#frases) Usa las palabras para formar seis frases.
 
 Puedes jugar en cualquier orden. El progreso se guarda en el navegador.
 
-En las cuatro actividades que siguen al mapa, «Más práctica» abre una segunda serie de ejercicios. Une nueve fotos con frases, practica los colores en ocho frases, completa ocho pedidos y ordena diez frases más largas. Puedes volver a la práctica inicial en cualquier momento.
+En las cuatro actividades que siguen al mapa, «Más práctica» abre una segunda serie de ejercicios. Une nueve fotos con frases, practica la concordancia en doce frases más largas, completa ocho pedidos y ordena diez frases más largas. Puedes volver a la práctica inicial en cualquier momento.
+
+## Los colores del barrio
+
+Cada foto lleva el nombre del lugar. Elige la forma del adjetivo que concuerda con el sustantivo. Si te equivocas, el juego te indica si tienes que revisar el color, el género o el número. En [Más práctica](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores/mas) hay grupos como «las ruedas de la bicicleta». Al terminar puedes repasar las frases de cada lugar.
 
 ## Nueve paseos
 
