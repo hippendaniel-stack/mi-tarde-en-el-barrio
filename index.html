@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Guía a un amigo por East Harlem y practica las direcciones en español. Explora nueve lugares de El Barrio en un paseo fotográfico.">
+  <title>Mi tarde en El Barrio</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="map.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="tour.js"></script>
+</head>
+<body>
+<header>
+  <h1>Mi tarde en El Barrio</h1>
+  <nav aria-label="Modo de juego">
+    <button id="play" aria-pressed="true">Mi tarde</button>
+    <button id="tour" aria-pressed="false">Paseo real</button>
+  </nav>
+  <button id="help" aria-label="Cómo jugar">Ayuda</button>
+</header>
+<main id="game">
+  <section id="world" aria-label="Mapa de East Harlem">
+    <canvas id="map" role="img" aria-label="Plano de las calles 110, 111 y 112 entre Lexington Avenue y Third Avenue"></canvas>
+    <canvas id="people" aria-hidden="true"></canvas>
+    <div id="compass" aria-label="Brújula"><b>N</b><b>E</b><b>S</b><b>O</b><i></i></div>
+    <div id="markers"></div>
+    <button id="layer"><span id="layerName">Ver plano</span></button>
+    <button id="credit" aria-label="Información del mapa">© City of New York</button>
+  </section>
+  <aside id="sidebar" aria-label="Mi tarde">
+    <div class="heading">
+      <button id="see" aria-label="Ampliar foto"><img id="photo" alt=""></button>
+      <div><span id="where"></span><h2 id="place"></h2><p id="goal"></p></div>
+    </div>
+    <div id="interaction">
+      <div id="target" hidden></div>
+      <div id="ask" aria-live="polite"></div>
+      <div id="opts"></div>
+      <div id="msg" role="status"></div>
+    </div>
+    <section id="travel"><h3>¿Adónde vamos?</h3><div id="route"></div></section>
+    <section id="stats" aria-label="Mi personaje">
+      <div class="stat" id="strength">Energía <meter min="0" max="100" value="78" id="energy" aria-label="Energía"></meter></div>
+      <div class="stat" id="friends">Amistad <meter min="0" max="100" value="12" id="love" aria-label="Amistad"></meter></div>
+      <div class="stat"><span id="bag">Mochila vacía</span><span id="cash">$8</span></div>
+    </section>
+    <footer><button id="look">Mi ropa</button><button id="restart">Empezar de nuevo</button></footer>
+  </aside>
+</main>
+<main id="walk" hidden>
+  <section id="gallery">
+    <div id="media"></div>
+    <button id="enlarge" class="tool" aria-label="Ampliar">Ampliar</button>
+  </section>
+  <aside id="stops">
+    <div class="eyebrow" id="count"></div>
+    <div id="stampRow"></div>
+    <h2 id="stopTitle"></h2><p id="address"></p><p id="task"></p>
+    <h3 id="quiz"></h3><div id="answers"></div>
+    <div id="feedback" role="status"></div>
+    <div id="pages"><button id="prev">Anterior</button><button class="primary" id="next">Siguiente</button></div>
+    <div id="realLinks"><a id="maps" target="_blank" rel="noopener noreferrer">Google Maps</a><a id="street" target="_blank" rel="noopener noreferrer">Street View</a></div>
+  </aside>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <button id="close" aria-label="Cerrar">×</button>
+  <h2 id="dialogTitle"></h2>
+  <div id="details"></div>
+</dialog>
+<noscript>Activa JavaScript para jugar.</noscript>
+</body></html>
