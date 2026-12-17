@@ -6,12 +6,13 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Cinco juegos de español A1 con el mapa y las fotos de El Barrio, Nueva York.">
   <title>Mi tarde en El Barrio</title>
-  <link rel="stylesheet" href="style.css?v=11">
-  <script defer src="map.js?v=9"></script>
-  <script defer src="game.js?v=11"></script>
-  <script defer src="paseo.js?v=8"></script>
-  <script defer src="clase.js?v=11"></script>
-  <script defer src="activities.js?v=11"></script>
+  <link rel="stylesheet" href="style.css?v=12">
+  <script defer src="map.js?v=12"></script>
+  <script defer src="game.js?v=12"></script>
+  <script defer src="paseo.js?v=12"></script>
+  <script defer src="clase.js?v=12"></script>
+  <script defer src="paradas.js?v=12"></script>
+  <script defer src="activities.js?v=12"></script>
 </head>
 <body>
 <header>
@@ -19,22 +20,24 @@
   <span id="title"></span>
   <button id="help" class="link">Ayuda</button>
 </header>
-<main id="menu" hidden>
-  <h1>Mi tarde en El Barrio</h1>
-  <p>Elige una actividad.</p>
-  <nav id="lessons" aria-label="Actividades"></nav>
-  <p id="overall"></p>
-</main>
 <main id="activity" hidden>
   <section id="world" aria-label="Mapa de El Barrio" hidden>
     <canvas id="map" role="img" aria-label="Calles de El Barrio, entre la avenida Lexington y la Tercera Avenida"></canvas>
     <canvas id="people" aria-hidden="true"></canvas>
+    <div id="mapNames" role="group" aria-label="Lugares del mapa"></div>
+    <button id="area" hidden>Calle 106</button>
     <button id="layer"><span id="layerName">Vista aérea</span></button>
     <button id="credit" aria-label="Información del mapa">Calles · NYC OTI</button>
   </section>
-  <section id="scene" hidden></section>
+<section id="menu" hidden>
+  <h1>Mi tarde en El Barrio</h1>
+  <p>Elige una actividad o toca un lugar del mapa.</p>
+  <nav id="lessons" aria-label="Actividades"></nav>
+  <p id="overall"></p>
+</section>
   <section id="lesson" aria-label="Práctica">
     <div id="stage"><div id="progress"></div><a href="#direcciones" id="destinations" hidden>Destinos</a></div>
+    <section id="scene" hidden></section>
     <h1 id="question" tabindex="-1"></h1>
     <div id="instructions"></div>
     <div id="exercise"></div>

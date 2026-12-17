@@ -173,7 +173,7 @@ function planPlaces(places){
             if(roads.some(r=>intersects(r,card)))cost+=37;
             if(corners.some(r=>intersects(r,card)))cost+=80;
             if(anchors.some(r=>intersects(r,card,1)))cost+=130;
-            choices.push({...card,cost,rows,ax:x,ay:y,dx,dy,dist});
+            choices.push({...card,id,cost,rows,ax:x,ay:y,dx,dy,dist});
           }
         }
       }
@@ -209,10 +209,56 @@ function planPlaces(places){
   }
   return fallback;
 }
+// Una misma capa de botones para el plano y la vista aérea. Los nombres
+// tienen idéntico aspecto, incluso cuando se espera una respuesta concreta.
+let pickPlace=null,regionSouth=false;
+function placeButtons(cards){
+  const layer=$('mapNames');
+  if(!layer)return;
+  if(!pickPlace||moving){layer.replaceChildren();return}
+  Object.assign(layer.style,{left:base.style.left,top:base.style.top,width:W+'px',height:H+'px'});
+  const buttons=Array.from(layer.children);
+  const available=walks.filter(w=>!!w.south===south);
+  for(const w of available){
+    const card=cards.find(c=>c.id===w.goal);
+    if(!card)continue;
+    let b=buttons.find(el=>el.dataset.place===w.id);
+    if(!b){
+      b=button(layer,'',()=>{if(pickPlace&&!moving)pickPlace(w)},'mapName');
+      b.dataset.place=w.id;
+      b.setAttribute('aria-label',w.title);
+    }
+    // El área táctil incluye un pequeño margen sin cubrir los otros nombres.
+    Object.assign(b.style,{left:(card.x-card.w/2-1.4)+'px',top:(card.y-card.h/2-1.4)+'px',
+      width:(card.w+2.8)+'px',height:(card.h+2.8)+'px'});
+  }
+  for(const b of buttons){
+    if(!available.some(w=>w.id===b.dataset.place&&cards.some(c=>c.id===w.goal)))b.remove();
+  }
+}
+function overview(w=null){
+  if(w)regionSouth=!!w.south;
+  setArea(regionSouth);
+  moving=false;pos=pt[w?w.goal:1];yaw=angle(pt[1],pt[2]);
+  $('area').textContent=south?'Calles 110–112':'Calle 106';
+}
+function mapChoice(handler,allowSouth=true){
+  pickPlace=handler;
+  $('area').hidden=!allowSouth;
+  $('area').onclick=()=>{
+    regionSouth=!regionSouth;
+    if(active==='colores'||active==='frases'){
+      state.site=null;save();
+    }
+    if(active)renderGame();else showMenu();
+  };
+}
+
 function drawPlaces(){
   map.save();
   const places=mapPlaces();
   const cards=planPlaces(places);
+  placeButtons(cards);
   const ink='#203643';
   map.lineJoin='round';map.lineCap='round';
   for(const {ax,ay,dx,dy,dist} of cards){
@@ -328,7 +374,7 @@ function setArea(area){
   if(aerial&&!maps.has(area)&&!pending.has(area)){
     const task=loadArea(area).catch(()=>{if(south===area)aerial=false}).finally(()=>{
       pending.delete(area);
-      if(south===area&&active==='direcciones'){layerControls();fit()}
+      if(south===area){layerControls();fit()}
     });
     pending.set(area,task);
   }

@@ -159,8 +159,6 @@ dialog button+button{margin-left:16px}
 
 #world::after{content:"";position:absolute;inset:auto 0 0;height:40px;background:white}
 #oldMap{z-index:0}
-#activity.frases:not(.completed){display:block;max-width:650px;height:auto;min-height:0;margin:clamp(16px,4vh,50px) auto}
-#activity.frases:not(.completed) #lesson{border:none;overflow:visible;margin:auto}
 .motion{display:flex;align-items:center;gap:9px;margin:0 0 18px;cursor:pointer}
 .motion input{width:19px;height:19px;accent-color:var(--blue)}
 #stage{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -228,14 +226,10 @@ button.albumLink{min-height:35px;font-size:.97rem}
 }
 
 /* Una pantalla compartida. El nombre del lugar queda junto a su foto. */
-#activity.classroom:not(.withPhoto){display:block;max-width:610px;margin:clamp(18px,5vh,60px) auto;height:auto;min-height:0}
-#activity.classroom:not(.withPhoto) #lesson{border:0;padding:12px 22px 32px;overflow:visible}
 .classroom #progress{font-size:.95rem;margin-bottom:15px}
 .classroom h1{font-size:clamp(1.6rem,2.6vw,2rem)}
 .classroom #instructions{margin-top:12px}
 .classroom #instructions .phrase>span:first-child{font-size:1.08rem}
-.classroom #scene{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
-.classroom #scene>img{position:static;min-height:0;grid-row:1}
 .placeCaption{grid-row:2;width:100%;padding:10px 12px;background:white;text-align:center;border-block:1px solid var(--line);font-weight:600}
 .classroom #continue{gap:12px}
 .classroom #continue>*{flex:1 1 auto;min-height:46px}
@@ -248,9 +242,6 @@ button.albumLink{min-height:35px;font-size:.97rem}
 .classInput{display:block;margin:7px 0 0;border-radius:3px;width:100%;font:400 1.12rem/1.3 Arial,sans-serif;color:var(--ink);padding:10px 12px;border:1px solid #798e9e}
 .classInput:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .classroom #feedback .note{margin-top:6px}
-.spokenList{display:grid;gap:9px}
-.spokenList button{justify-content:flex-start;text-align:left;min-height:47px}
-.spokenList button[aria-pressed=true]{outline:1px solid var(--blue);border-color:var(--blue);background:var(--light);color:#153f71}
 .priceList{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .priceList fieldset{border:none;padding:0;min-width:0;margin:0}
 .priceList legend{font-weight:bold;padding:0 0 7px}
@@ -262,7 +253,6 @@ button.albumLink{min-height:35px;font-size:.97rem}
 .classSummary img{width:58px;height:58px;object-fit:cover}
 .classSummary p{margin-top:2px}
 @media(max-width:760px),(orientation:portrait) and (max-width:1180px){
-  .classroom #scene{height:clamp(185px,35dvh,405px)}
   .placeCaption{font-size:.96rem;padding:6px}
   .classroom #instructions{margin-top:9px}
   .classroom #exercise{margin-top:12px}
@@ -276,14 +266,101 @@ button.albumLink{min-height:35px;font-size:.97rem}
   .classroom #tools,.classroom #feedback{margin-top:10px}
 }
 @media(max-width:540px){
-  #activity.classroom:not(.withPhoto) #lesson{padding:6px 16px 28px}
   .classroom #continue{flex-direction:column;align-items:stretch;gap:9px}
   .priceList{grid-template-columns:1fr;gap:12px}
   .priceList label{min-height:41px;padding:8px 0}
   .priceList legend{padding-bottom:5px}
   .classroom.compras:not(.withPhoto) #progress{margin-bottom:6px}
-  #activity.compras.classroom:not(.withPhoto){margin-top:16px}
 }
 @media(orientation:landscape) and (max-height:520px){
-  .classroom #scene{height:100%}
+}
+/* El mismo plano y una columna para la actividad en curso. */
+#activity{max-width:none;grid-template-columns:minmax(0,1fr) clamp(398px,37vw,535px)}
+#menu{overflow:auto;min-height:0;width:auto;margin:0;padding:clamp(18px,2.5vw,36px);border-left:1px solid var(--line)}
+#menu h1{font-size:clamp(1.65rem,2.5vw,2.05rem)}
+#menu p{margin-bottom:18px}
+.lessonLink{display:flex;gap:13px;padding:13px 0}
+.lessonLink img{width:60px;height:62px}
+.lessonLink .start{font-size:.9rem}
+.lessonLink .phrase>span:first-child{font-size:1.06rem}
+.lessonLink .note{font-size:.91rem}
+#mapNames{position:absolute;z-index:2;pointer-events:none}
+#mapNames .mapName{position:absolute;display:block;min-height:0;min-width:0;padding:0;border:0;background:transparent;pointer-events:auto;border-radius:4px}
+#mapNames .mapName:focus-visible{outline:3px solid #f9a20d;outline-offset:0}
+@media(hover:hover){#mapNames .mapName:hover{outline:2px solid var(--blue);background:transparent}}
+#area{z-index:3;position:absolute;bottom:0;left:45%;transform:translateX(-50%);min-height:40px;height:40px;padding:0 8px;border:0;background:white;color:var(--blue);font-size:.89rem;text-decoration:underline;text-underline-offset:3px}
+#activity:not(.direcciones) #lesson{padding:clamp(16px,2.3vw,32px)}
+#stage{margin-bottom:14px}
+#progress{margin:0}
+#scene,.classroom #scene{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:clamp(165px,31dvh,325px);width:100%;margin:0 0 15px;place-items:stretch;background:#eff1f2}
+#scene .enlarge{display:flex;min-height:0;min-width:0;padding:0;border:none;border-radius:0;background:transparent;cursor:zoom-in}
+#scene .enlarge:focus-visible{outline-offset:-3px}
+#scene .enlarge img{height:100%;width:100%;object-fit:contain}
+#scene .placeCaption{font-size:1rem;background:#fff;border-top:none;padding:8px 0;text-align:left}
+.placeCaption button.link{font-size:.9rem;min-height:0;padding:0;margin-left:16px}
+#activity.withPhoto h1{font-size:1.4rem}
+#activity.withPhoto #exercise{margin-top:14px}
+#activity.withPhoto #instructions{margin-top:8px}
+#activity.withPhoto #instructions .phrase>span{font-size:1rem}
+#activity.withPhoto #feedback{margin-top:12px}
+.placeProgress h2{font-size:1rem;letter-spacing:0;margin-bottom:10px}
+.placeProgress>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);gap:8px;padding:10px 0}
+.placeProgress .note{margin:0;font-size:.9rem}
+.colorOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.colorOptions button{justify-content:center;min-height:44px;text-align:center;padding:10px}
+.frases #progress{font-weight:bold;color:var(--ink)}
+.frases .bank,.frases .chosen{gap:7px}
+.frases .bank button,.frases .chosen button{padding:8px 11px}
+#activity.compras .priceList{gap:15px}
+#activity.compras .priceList label{font-size:.94rem;gap:6px}
+#activity.compras .priceList input{width:16px;height:16px}
+@media(max-height:740px) and (min-width:761px){
+  #menu{padding:18px 22px}
+  #menu p{margin-bottom:10px}
+  .lessonLink{padding:9px 0}
+  #activity:not(.direcciones) #lesson{padding:17px 22px}
+  #scene,.classroom #scene{height:clamp(150px,29dvh,220px)}
+  #stage,#scene{margin-bottom:10px}
+  .classroom .turns p{padding:10px 0}
+}
+@media(max-width:760px),(orientation:portrait) and (max-width:1180px){
+  #activity,#activity.direcciones{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(317px,42dvh,465px) minmax(0,1fr);min-height:565px;height:calc(100dvh - var(--bar))}
+  #world{height:auto}
+  #menu,#lesson,#activity:not(.direcciones) #lesson{width:100%;max-width:650px;margin:0 auto;padding:14px 16px max(24px,env(safe-area-inset-bottom));border:none;overflow:auto}
+  #menu h1{font-size:1.45rem}
+  #menu p{font-size:.94rem;margin:6px 0 10px}
+  .lessonLink{padding:9px 0;gap:11px}
+  .lessonLink .start{display:none}
+  .lessonLink img{width:47px;height:52px}
+  .lessonLink .note{font-size:.87rem;line-height:1.25}
+  .lessonLink .phrase>span:first-child{font-size:1rem}
+  #area{font-size:.79rem;padding:0 4px;left:42%}
+  #stage{margin-bottom:9px}
+  #scene,.classroom #scene{height:clamp(130px,24dvh,215px);margin-bottom:10px}
+  #scene .placeCaption{padding:5px 0;font-size:.9rem}
+  #activity.withPhoto h1{font-size:1.18rem}
+  .colores.withPhoto #instructions{display:none}
+  .colorOptions{gap:6px}
+  .colorOptions button{padding:6px 10px;min-height:40px}
+  .placeProgress>div{padding:7px 0}
+  #activity.compras .priceList{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .classroom .turns{margin:12px 0 14px}
+  .classroom .turns p{padding:8px 0}
+  #activity.compras .priceList label{font-size:.89rem}
+  .priceList legend{font-size:.93rem}
+}
+@media(max-width:380px){
+  #credit{max-width:35%;padding:0 4px;font-size:.62rem}
+  #area{font-size:.75rem;left:45%}
+  .classroom #continue{gap:6px}
+  #menu,#lesson,#activity:not(.direcciones) #lesson{padding:12px}
+  #activity.compras .priceList{grid-template-columns:1fr}
+}
+@media(orientation:landscape) and (max-height:520px){
+  #activity,#activity.direcciones{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) min(47vw,355px);height:calc(100dvh - var(--bar));min-height:320px}
+  #world{height:100%}
+  #lesson,#activity:not(.direcciones) #lesson,#menu{overflow:auto;padding:12px}
+  #activity.compras .priceList{grid-template-columns:1fr}
+  #credit{max-width:32%;font-size:.6rem;padding:0 3px}
+  #area{font-size:.75rem;left:47%}
 }

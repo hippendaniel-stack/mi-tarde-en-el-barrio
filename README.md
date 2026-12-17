@@ -1,26 +1,24 @@
 # Mi tarde en El Barrio
 
-[Elige una actividad](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/) para practicar español A1 en El Barrio, Nueva York.
+[Abre el mapa de El Barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/) para practicar español A1 en Nueva York. Toca el nombre de un lugar para ver su foto y su dirección. Desde allí puedes ir con Leo, practicar colores o formar frases. Para ver Santa Cecilia, toca «Calle 106». Para volver, toca «Calles 110–112».
 
-1. [¿Por dónde voy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#direcciones) Elige uno de los nueve destinos y guía a Leo por las calles.
-2. [¿Dónde estoy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Describe un lugar del barrio para que tu pareja lo adivine.
-3. [Dos verdades y una mentira](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Cambia un color en tu descripción. Tu pareja identifica el cambio y escribe el color correcto.
-4. [¿Me alcanza?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#compras) Pregunta los precios y compra dos productos sin gastar demasiado.
-5. [Ordena la frase](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#frases) Ordena las palabras para formar seis frases y prueba diez más en «Más práctica».
+1. [¿Por dónde voy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#direcciones) Elige un destino en el mapa. Dale indicaciones a Leo para llegar. Puedes ir por distintos caminos.
+2. [¿Dónde estoy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Da dos pistas sin decir el nombre del lugar. Tu pareja hace una pregunta y toca el lugar en el mapa. Hay seis rondas.
+3. [¿De qué color es?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Toca un lugar y mira su foto. Completa la frase con el color correcto. Fíjate en el género y el número. Hay veinte frases en nueve lugares.
+4. [¿Me alcanza?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#compras) Busca en el mapa la tienda que vende lo que necesitas. Pide dos productos sin gastar más de lo que tienes. Escribe el total en palabras. Hay cuatro rondas y varias compras posibles. Los precios son ficticios.
+5. [Ordena la frase](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#frases) Toca un lugar y mira las calles del mapa. Ordena las palabras para decir dónde está. Hay dos frases por lugar. En la segunda sobra una palabra.
 
-Puedes jugar en cualquier orden. El progreso se guarda en el navegador.
+Puedes jugar en cualquier orden. El progreso se guarda en el navegador. En «Colores» y «Frases» puedes cambiar de lugar en cualquier momento y volver después.
 
 ## En clase
 
-Para las actividades 2, 3 y 4, formen parejas y compartan una pantalla. Elijan quién es A y quién es B. Pulsen «Empezar en pareja». Quien empieza ve una tarjeta en secreto. Antes de pasar la pantalla, debe pulsar «Ocultar y pasar». En cada ronda cambian los papeles. Si trabajas por tu cuenta, elige «Jugar individualmente».
+Para «¿Dónde estoy?» y «¿Me alcanza?», formen parejas y compartan una pantalla. Elijan quién es A y quién es B. Pulsen «Empezar en pareja». Quien empieza ve una tarjeta en secreto y pulsa «Ocultar y pasar» antes de pasar la pantalla. En cada ronda cambian de papel. Para trabajar por tu cuenta, elige «Jugar individualmente».
 
-### Una propuesta para quince minutos
+En «¿Dónde estoy?», si A dice «Aquí puedo comprar un ramo», B puede preguntar «¿Hay rosas?». En «¿Me alcanza?», A conoce el pedido y el presupuesto. B tiene los precios, ofrece opciones, marca la compra y escribe el total.
 
-- **Lugares · 4 minutos.** En seis rondas, A da dos pistas en español sin decir el nombre del lugar. B hace una pregunta y escribe dónde está A. Por ejemplo, si A dice que puede comprar un ramo, B puede preguntar si hay rosas.
-- **Colores · 5 minutos.** En cuatro rondas, A elige un detalle en secreto y dice tres frases sobre una foto. En una frase cambia el color. B mira la foto, identifica el detalle y corrige la frase. Pidan una explicación del género y del número del adjetivo.
-- **Compras · 6 minutos.** En cuatro rondas, A conoce el pedido y el presupuesto. B tiene los precios. A pregunta cuánto cuestan los productos. B ofrece opciones, marca la compra y escribe el total en palabras. Hay varias compras posibles. Los precios son ficticios.
+Para combinar las actividades, elijan un lugar en el mapa. Guíen a Leo hasta allí, describan un detalle de la foto y formen una frase sobre la calle. ¿Puede otra pareja llegar al mismo sitio por otro camino?
 
-Al final de cada actividad, cada pareja puede usar el resumen para compartir una frase con la clase. Las respuestas escritas se comprueban en el dispositivo. La conversación es presencial y no se graba.
+Las respuestas se comprueban en el dispositivo. La conversación es presencial y no se graba.
 
 ## Nueve paseos
 

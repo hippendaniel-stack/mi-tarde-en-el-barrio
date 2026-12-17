@@ -1,51 +1,35 @@
 'use strict';
 // Una pantalla por pareja. Las respuestas se comprueban en el navegador.
-const classroomIds=['lugares','colores','compras'];
+const classroomIds=['lugares','compras'];
 const inClass=id=>classroomIds.includes(id);
 const classroom={
   lugares:{
     title:'¿Dónde estoy?',pic:0,count:6,
-    subtitle:'Describe un lugar sin decir su nombre. Tu pareja lo adivina.',
+    subtitle:'Da dos pistas. Tu pareja busca el lugar en el mapa.',
     first:'Describe el lugar con dos pistas. No digas el nombre.',
-    second:'Haz una pregunta y escribe el nombre del lugar.',
-    solo:'Lee las dos pistas y escribe el lugar con su artículo.',
-    help:'Di qué hay en el lugar y qué haces allí. Tu pareja puede hacer preguntas. Al escribir, usa el artículo cuando hace falta.'
-  },
-  colores:{
-    title:'Dos verdades y una mentira',pic:4,count:4,
-    subtitle:'Cambia un color en tu descripción. Tu pareja corrige la frase.',
-    first:'Describe tres cosas de la foto. Cambia un solo color.',
-    second:'Identifica la mentira y escribe el color correcto.',
-    solo:'Busca la frase falsa y corrige el color.',
-    help:'Mira la foto. El color concuerda con la cosa que describes. Por ejemplo, el libro rojo, la mesa roja, los libros rojos y las mesas rojas. Azul y verde solo cambian en plural.'
+    second:'Haz una pregunta y toca el lugar en el mapa.',
+    solo:'Lee las pistas y toca el lugar en el mapa.',
+    help:'Di qué hay en el lugar y qué haces allí. Tu pareja puede hacer preguntas. Después, toca el nombre del lugar en el mapa.'
   },
   compras:{
     title:'¿Me alcanza?',pic:1,count:4,
-    subtitle:'Pide dos productos y pregunta los precios. ¿Tienes suficiente dinero?',
-    first:'Compra dos productos. Pregunta los precios y respeta tu presupuesto.',
+    subtitle:'Busca una tienda en el mapa y compra sin gastar de más.',
+    first:'Busca la tienda en el mapa. Pregunta los precios y haz tu pedido.',
     second:'Vende los productos y escribe el total en palabras.',
-    solo:'Lee el pedido, elige dos productos y escribe el total en palabras.',
-    help:'Quien compra sabe cuánto dinero tiene. Quien vende tiene la lista de precios. Busquen una compra posible. Para el total, escribe un número en letras, por ejemplo, ocho.'
+    solo:'Busca la tienda, elige dos productos y escribe el total en palabras.',
+    help:'Toca la tienda en el mapa. Quien compra sabe cuánto dinero tiene. Quien vende tiene la lista de precios. Busquen una compra posible. Para el total, escribe un número en letras, por ejemplo, ocho.'
   }
 };
 const riddles=[
   [0,'la ferretería','un martillo','comprar herramientas','Hay martillos y clavos.','Aquí compro herramientas.'],
-  [1,'Tamales Lupita','maíz','comer un tamal','Tengo hambre.','Aquí pido un tamal de pollo.',['el restaurante','el restaurante tamales lupita','la tamalería']],
-  [2,'el salón de belleza','un espejo','cortarme el pelo','Hay espejos y sillas.','Aquí me corto el pelo.',['el salón','la peluquería']],
+  [1,'Tamales Lupita','maíz','comer un tamal','Tengo hambre.','Aquí pido un tamal de pollo.'],
+  [2,'el salón de belleza','un espejo','cortarme el pelo','Hay espejos y sillas.','Aquí me corto el pelo.'],
   [3,'la pescadería','hielo','comprar comida del mar','Hay hielo en el mostrador.','Aquí compro pescado fresco.'],
-  [4,'la iglesia','una cruz','ver una puerta roja','Hay una cruz en la pared.','La puerta es roja. Estoy en la calle 112.',['la iglesia de la calle 112']],
-  [5,'la bodega','pan y leche','comprar agua','Venden pan y leche.','Es una tienda pequeña en la avenida Lexington.',['la tienda','la tienda de comestibles']],
-  [6,'la floristería','rosas','comprar un ramo','Aquí hay rosas y otras plantas.','Compro un ramo para Ana.',['la florería','la tienda de flores']],
+  [4,'la iglesia','una cruz','ver una puerta roja','Hay una cruz en la pared.','La puerta es roja.'],
+  [5,'la bodega','pan y leche','comprar agua','Venden pan y leche.','Es una tienda pequeña en la avenida Lexington.'],
+  [6,'la floristería','rosas','comprar un ramo','Aquí hay rosas y otras plantas.','Compro un ramo para Ana.'],
+  [7,'Santa Cecilia','una iglesia de ladrillo','ver dos puertas rojas','Veo una iglesia de ladrillo.','Hay dos puertas rojas.'],
   [8,'el mural','una bicicleta','ver arte en la calle','Hay una mujer pintada en la pared.','Veo una bicicleta en la calle 111.']
-];
-// Foto y tres detalles. El último campo es una alternativa falsa para la versión individual.
-const photoRounds=[
-  [4,['La puerta','rojo','amarillo'],['Los barrotes de la verja','negro','blanco'],['La cruz del letrero','negro','rojo']],
-  [8,['Las ruedas de la bicicleta','negro','rojo'],['El asiento','negro','amarillo'],['La bicicleta','azul','verde']],
-  [3,['Las letras grandes','azul','verde'],['El fondo del letrero','blanco','amarillo'],['Los marcos de las puertas','negro','rojo']],
-  [7,['Las puertas de la iglesia','rojo','negro'],['El poste de luz','negro','amarillo'],['Los ladrillos','rojo','blanco']],
-  [1,['Los números del toldo','blanco','negro'],['El toldo','rojo','azul'],['Las letras del nombre Lupita','rojo','verde']],
-  [5,['Las letras grandes','rojo','verde'],['El borde de las letras','blanco','amarillo'],['El coche de la izquierda','blanco','azul']]
 ];
 const pricesInWords=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince'];
 // Cada encargo tiene más de una solución. Los precios son ficticios.
@@ -60,10 +44,12 @@ const shopRounds=[
    groups:[['Dos tamales',['de pollo',7],['de queso',6],['de frijoles',5]],['Una bebida',['café',2],['jugo',3],['chocolate caliente',4]]]},
   {pic:5,budget:6,want:'Quieres dos manzanas y algo de pan.',must:[0,2],
    groups:[['Fruta',['tres naranjas',4],['dos plátanos',2],['dos manzanas',3]],['Pan',['un pan pequeño',1],['dos panes',3],['un pan grande',4]]]},
+  {pic:3,budget:12,want:'Quieres pescado y dos limones.',must:[1,0],
+   groups:[['Pescado',['una trucha',6],['un salmón',10],['un atún',11]],['Limones',['dos limones',2],['tres limones',3],['cuatro limones',4]]]},
   {pic:0,budget:12,want:'Quieres un martillo y una caja de clavos pequeños.',must:[1,0],
    groups:[['Un martillo',['pequeño',6],['mediano',9],['grande',11]],['Una caja de clavos',['pequeños',3],['grandes',4],['medianos',3]]]}
 ];
-const decks={lugares:riddles,colores:photoRounds,compras:shopRounds};
+const decks={lugares:riddles,compras:shopRounds};
 const firstRole=()=>state.index%2?'B':'A';
 const secondRole=()=>state.index%2?'A':'B';
 const currentCard=()=>decks[active][state.deck[state.index]];
@@ -72,6 +58,7 @@ function stageClass(step){
   state.phase=step;save();renderGame();
 }
 function classroomIntro(g){
+  mapChoice(w=>openTour(w));
   promptFor('En clase · '+g.count+' rondas',g.title,'En parejas, con una sola pantalla.');
   const turns=el('div','turns');
   for(const [role,line] of [['A',g.first],['B',g.second]]){
@@ -82,18 +69,15 @@ function classroomIntro(g){
   function begin(solo){
     state.solo=solo;state.started=true;state.answers=[];
     state.deck=mix(decks[active].map((_,i)=>i)).slice(0,g.count);
-    if(active==='colores'){
-      // Cada partida incluye el mural y una descripción con un sujeto en plural.
-      if(!state.deck.includes(1))state.deck[2]=1;
-    }
+
     startClassRound();
   }
   next('Empezar en pareja',()=>begin(false));
   button($('continue'),'Jugar individualmente',()=>begin(true));
 }
 function startClassRound(){
-  state.draft='';state.pick=-1;state.basket=[-1,-1];state.tries=0;
-  state.lie=active==='colores'&&state.solo?Math.floor(Math.random()*3):-1;
+  state.draft='';state.basket=[-1,-1];state.tries=0;
+  state.storeFound=false;regionSouth=false;
   stageClass(state.solo?'answer':'ready');
 }
 function roundPrompt(title,line,role=''){
@@ -124,13 +108,12 @@ function classroomGame(){
   }
   const secret=state.phase==='secret';
   if(active==='lugares')playPlace(card,secret,a,b);
-  if(active==='colores')playColor(card,secret,a,b);
+
   if(active==='compras')playShop(card,secret,a,b);
 }
 function classPhoto(pic){
-  const name=walks.find(w=>w.pic===pic).title;
-  $('activity').classList.add('withPhoto');
-  $('scene').append(photo(pic,name),el('div','placeCaption',name));
+  const place=walks.find(w=>w.pic===pic);
+  overview(place);sitePhoto(place,place.title);
 }
 function passScreen(b){
   next('Ocultar y pasar a '+b,()=>stageClass('answer'));
@@ -143,6 +126,7 @@ function classError(title,detail){
   state.tries++;recordError(state.index);feedback(title,detail,false);
 }
 function classSummary(g){
+  mapChoice(w=>openTour(w));
   promptFor('Actividad completa',g.title,'Repasa las frases de la clase.');
   const list=el('ol','classSummary');
   for(const {pic,line} of state.answers){
@@ -152,7 +136,7 @@ function classSummary(g){
     item.append(photo(pic,''),text);list.append(item);
   }
   $('exercise').append(list);
-  const nextId={lugares:'colores',colores:'compras',compras:'frases'}[active];
+  const nextId={lugares:'colores',compras:'frases'}[active];
   link($('continue'),games.find(g=>g.id===nextId).title,nextId,'primary');
   button($('continue'),'Otra vez',resetGame);
 }
@@ -175,93 +159,44 @@ function writeAnswer(label,check){
 }
 function classNote(text){$('exercise').append(el('p','dialogue',text))}
 function playPlace(card,secret,a,b){
-  const [pic,place,thing,verb,line1,line2,alternatives=[]]=card;
+  const [pic,place,thing,verb,line1,line2]=card;
+  const site=walks.find(w=>w.pic===pic);
   if(secret){
     classPhoto(pic);
     roundPrompt('Da dos pistas.', 'Describe el lugar sin decir su nombre. '+b+' no mira.',a);
     classNote('Aquí hay…');lines($('exercise'),thing);
     classNote('Aquí puedo…');lines($('exercise'),verb);
-    passScreen(b);return;
-  }
-  roundPrompt('¿Dónde estoy?',state.solo?classroom.lugares.solo:'Haz una pregunta y escribe el lugar con su artículo.',b);
-  classNote(state.solo?line1+' '+line2:'¿Qué hay allí? ¿Qué puedes hacer allí?');
-  writeAnswer('Estás en…',raw=>{
-    const guess=raw.replace(/^(?:estas en|estoy en|en) /,'');
-    const names=[place,...alternatives].map(clean);
-    if(names.includes(guess)){
-      classResult(pic,'¡Aquí estoy!','Estás en '+place+'.',line1+' '+line2);return;
-    }
-    const article=x=>x.replace(/^(el|la|un|una) /,'');
-    const near=names.some(x=>article(x)===article(guess));
-    classError(near?'Revisa el artículo.':'Prueba con otro lugar.',near?'¿El o la?':state.solo?line1:'Pide otra pista.');
-    if(state.tries>=2&&!$('tools').children.length)button($('tools'),'Consultar el vocabulario',()=>{
-      lines(modal('Los lugares del barrio'),riddles.map(row=>row[1]).join(' · '));
-    },'link');
-  });
-}
-function describeItem([subject,base,other]){
-  const [art,noun]=subject.split(' '),plural=art==='Los'||art==='Las',fem=art==='La'||art==='Las';
-  const stem=subject+(plural?' son ':' es ');
-  function form(color,f=fem,p=plural){
-    return (color.endsWith('o')&&f?color.slice(0,-1)+'a':color)+(p?'s':'');
-  }
-  const answer=form(base),head=art.toLowerCase()+' '+noun;
-  const reason=base.endsWith('o')?(fem?'femenino':'masculino')+' '+(plural?'plural':'singular'):(plural?'plural':'singular');
-  return {subject,stem,head,answer,truth:stem+answer+'.',falsehood:stem+form(other)+'.',reason,
-    check(raw){
-      const phrase=clean(raw).replace(new RegExp('^('+clean(subject)+'|'+clean(head)+') '),'');
-      if(phrase.startsWith(plural?'es ':'son '))return 'Revisa el verbo.';
-      const value=phrase.replace(/^(es|son) /,'');
-      if(value===answer)return '';
-      if(value===form(base,!fem,!plural)&&base.endsWith('o'))return 'Revisa el género y el número.';
-      if(value===form(base,!fem))return 'Revisa el género.';
-      if(value===form(base,fem,!plural))return 'Revisa el número.';
-      return 'Revisa el color en la foto.';
-    }};
-}
-function playColor(card,secret,a,b){
-  const [pic,...details]=card,items=details.map(describeItem);
-  classPhoto(pic);
-  if(secret){
-    roundPrompt('Elige tu mentira.','Elige un detalle en secreto. Di tres frases. Cambia solo el color de ese detalle.',a);
-  }else{
-    roundPrompt('¿Cuál es la mentira?',state.solo?classroom.colores.solo:'Escucha las tres frases. Elige el detalle con el color falso y corrígelo.',b);
-  }
-  const list=el('div','spokenList');
-  $('exercise').append(list);
-  items.forEach((item,j)=>{
-    const label=state.solo?(j===state.lie?item.falsehood:item.truth):item.subject;
-    const btn=button(list,label,()=>{
-      if(secret){
-        state.lie=j;save();renderGame();return;
-      }
-      state.pick=j;state.draft='';save();renderGame();
-    });
-    btn.setAttribute('aria-pressed',String(j===(secret?state.lie:state.pick)));
-  });
-  if(secret){
-    if(state.lie!==-1){
-      classNote(('Cambia el color de '+items[state.lie].head+'.').replace(' de el ',' del '));
-      passScreen(b);
-    }
+    lines($('exercise'),'','Estoy en '+streetOf(site)+'.');
+    next('Ocultar y pasar a '+b,()=>{regionSouth=false;stageClass('answer')});
     return;
   }
-  if(state.pick<0)return;
-  const item=items[state.pick];
-  writeAnswer(item.stem+'…',raw=>{
-    if(state.pick!==state.lie){
-      classError('Esa frase es verdadera.',state.solo?'Compara las otras frases con la foto.':'Pide a tu pareja que repita las frases.');return;
+  roundPrompt('¿Dónde estoy?',state.solo?classroom.lugares.solo:'Haz una pregunta y toca el lugar en el mapa.',b);
+  classNote(state.solo?line1+' '+line2:'¿Qué hay allí? ¿En qué calle estás?');
+  if(state.solo)lines($('exercise'),'Estoy en '+streetOf(site)+'.');
+  mapChoice(w=>{
+    if(w.pic!==pic){
+      classError('Prueba con otro lugar.',state.solo?'Lee las pistas otra vez.':'Pide otra pista.');return;
     }
-    const error=item.check(raw);
-    if(error){
-      classError(error,error.includes('color')?'Mira otra vez '+item.head+'.':'Describe '+item.head+' en '+item.reason+'.');return;
-    }
-    classResult(pic,'¡Mentira descubierta!',item.truth,'La forma correcta para '+item.head+' está en '+item.reason+'.');
+    classResult(pic,'¡Aquí estoy!','Estás en '+place+'.',w.address+'. '+line1+' '+line2);
   });
+}
+function streetOf(w){
+  return ['la calle 112','la calle 112','la calle 112','la Tercera Avenida','la calle 112','la avenida Lexington','la avenida Lexington','la calle 106','la calle 111'][w.pic];
 }
 function playShop(card,secret,a,b){
   const {pic,want,budget,groups,must}=card;
   const mission='Tienes '+budget+' dólares. '+want;
+  if(!state.storeFound){
+    roundPrompt('¿Dónde compras?',mission,state.solo?'':a);
+    classNote('Toca la tienda en el mapa.');
+    mapChoice(w=>{
+      if(w.pic!==pic){
+        classError('Aquí no hay todo lo que necesitas.','Busca otra tienda.');return;
+      }
+      state.storeFound=true;save();renderGame();
+    },false);
+    return;
+  }
   if(secret){
     classPhoto(pic);
     roundPrompt('Tú compras.',mission,a);
@@ -269,8 +204,8 @@ function playShop(card,secret,a,b){
     lines($('exercise'),'Recuerda el pedido y tu presupuesto. Pasa la pantalla y pregunta los precios.');
     passScreen(b);return;
   }
-  const name=walks.find(w=>w.pic===pic).title;
-  roundPrompt(name,state.solo?mission:'Tú vendes. Di los precios y marca lo que pide tu pareja.',b);
+  const shop=walks.find(w=>w.pic===pic);overview(shop);
+  roundPrompt(shop.title,state.solo?mission:'Tú vendes. Di los precios y marca lo que pide tu pareja.',b);
   const menu=el('div','priceList');$('exercise').append(menu);
   groups.forEach(([title,...options],i)=>{
     const group=el('fieldset');group.append(el('legend','',title));menu.append(group);
@@ -297,7 +232,7 @@ function playShop(card,secret,a,b){
     const nameOf=(group,n)=>{
       const title=group[0].toLowerCase(),opt=group[n+1][0];
       if(title==='una bebida')return {agua:'una botella de agua',jugo:'un jugo',leche:'un vaso de leche',café:'un café','chocolate caliente':'un chocolate caliente'}[opt];
-      if(['pan','fruta','flores'].includes(title))return opt;
+      if(['pan','fruta','flores','pescado','limones'].includes(title))return opt;
       return title+' '+opt;
     };
     const order=nameOf(groups[0],i)+' y '+nameOf(groups[1],j);

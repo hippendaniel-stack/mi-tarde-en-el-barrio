@@ -66,6 +66,13 @@ function openTour(w){
   $('dialog').classList.add('tour');
   const caption=el('p','tourAddress',w.address);
   box.append(caption);
+  if(!active){
+    const actions=el('div','realLinks');
+    link(actions,'Ir con Leo',walkAddress(w));
+    link(actions,'Practicar colores','colores/'+w.id);
+    link(actions,'Formar frases','frases/'+w.id);
+    box.append(actions);
+  }
   if(w.pic===8){
     const video=el('video','tourMedia');video.muted=true;video.defaultMuted=true;video.src='mural.mp4?v=8';video.controls=true;video.playsInline=true;
     video.poster='fotos/8.jpg';video.setAttribute('aria-label','El mural de El Barrio');box.append(video);
@@ -79,14 +86,14 @@ function openTour(w){
   controls.append(el('span','', (i+1)+' de '+walks.length));
   button(controls,'Siguiente',()=>openTour(walks[(i+1)%walks.length]));
   box.append(controls);
-  if(walk!==w&&!walk?.stops){
+  if(active&&walk!==w&&!walk?.stops){
     const action=link(box,progress[walkKey(w)]?.done?'Ver mi visita':'Ir con Leo',walkAddress(w),'primary');
     action.onclick=()=>$('dialog').close();
   }
   $('dialog').scrollTop=0;
 }
 function destinationList(){
-  setArea(false);pos=pt[8];yaw=angle(pos,pt[0]);moving=false;
+  overview();
   $('activity').classList.add('choosing');
   const longer=location.hash==='#'+longMenu;
   const count=totalVisited();
