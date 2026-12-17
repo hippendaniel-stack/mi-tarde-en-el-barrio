@@ -3,14 +3,14 @@
 [Abre el mapa de El Barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/) para practicar español A1 en Nueva York. Toca el nombre de un lugar para ver su foto y su dirección. Desde allí puedes ir con Leo, practicar colores o comparar tamales en Tamales Lupita. Para ver Santa Cecilia, toca «Calle 106». Para volver, toca «Calles 110–112».
 
 1. [¿Por dónde voy?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#direcciones) Elige un destino en el mapa. Dale indicaciones a Leo para llegar. Puedes ir por distintos caminos.
-2. [¿Dónde está Ana?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Toca «Palabras» para ver los lugares. Lee lo que dice Ana. Toca un lugar en el mapa. Leo va allí. ¿Necesitas ayuda? Toca «Otra frase».
+2. [¿Quién va?](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#lugares) Tú eres Leo. Toca un grupo y un lugar. Completa la frase con «voy», «vamos» o «van» para ver cómo llegan a cada negocio. Usa cada grupo dos veces. Mira la foto de cada lugar y habla con tu pareja.
 3. [Los colores del barrio](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#colores) Lleva a Leo a un lugar y completa las frases de la foto. Hay veinte frases en nueve lugares. Puedes consultar tus respuestas en «Mi álbum».
 4. [¡A tiempo!](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#horas) Lee el mensaje, toca el lugar en el mapa y elige la hora. Toca «Las horas» para ver los ejemplos.
-5. [En Tamales Lupita](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#tamales) Mira los tamales y compara su tamaño con «más grande que» y «más pequeño que». Elige el sabor que te gusta más. Dile a tu pareja «Me gusta más el sabor … que el …» y pregunta «¿Y a ti?». Los dibujos, los tamaños y los sabores son ejemplos para la clase. La foto del local se abre con «Foto de Tamales Lupita».
+5. [En Tamales Lupita](https://hippendaniel-stack.github.io/mi-tarde-en-el-barrio/#tamales) Toca un tamal para llevar a Leo al local. Toca las palabras en orden o arrástralas a «Tu frase». Compara los tamaños con «más grande que» y «más pequeño que». Elige el sabor que te gusta más. Dile a tu pareja «Me gusta más el sabor … que el …» y pregunta «¿Y a ti?». Los dibujos, los tamaños y los sabores son ejemplos para la clase. La foto del local se abre con «Foto de Tamales Lupita».
 
 Al llegar, mira la foto o el video y comenta la pregunta de «En clase». Busca palabras en español en los letreros de Tamales Lupita, observa el arte de la calle 111 y compara estos lugares con los de tu barrio. Las citas y los personajes son ficticios.
 
-Juega en cualquier orden. En clase, una persona puede leer la pista y otra puede guiar a Leo. Cambien de papel en cada turno. El progreso se guarda en el navegador.
+Juega en cualquier orden. En clase, una persona puede elegir el lugar y otra puede completar la frase. Cambien de papel en cada turno. El progreso se guarda en el navegador.
 
 ## Nueve paseos
 

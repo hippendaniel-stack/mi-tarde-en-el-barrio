@@ -135,7 +135,7 @@ function planPlaces(places){
   map.font='bold '+size+'px Arial, sans-serif';
   const [px,py]=screen(pos),d=clamp(S*.84,.78,1.15);
   // Se reserva el espacio de Leo y de su flecha. Al andar, Leo sube en pantalla.
-  const player=box(px,py-12*d,41*d,66*d);
+  const player=box(px,py-12*d,(mapTeam().length>1?59:41)*d,66*d);
   const path=box(px,py/2,41*d,py+40*d);
   const corners=pt.slice(0,6).map(p=>box(...screen(p),12,12));
   const roads=blocks.map(([i,j])=>{
@@ -388,10 +388,32 @@ function layerControls(){
 }
 $('layer').onclick=()=>{aerial=!aerial;setArea(south);fit()};
 
+function mapTeam(){
+  if(typeof active!=='undefined'&&active==='lugares'&&state?.team!=null)return irTeams[state.team].people;
+  return ['Leo'];
+}
+function teamPortrait(names){
+  const icon=el('canvas');
+  icon.setAttribute('aria-hidden','true');
+  icon.width=168;icon.height=126;
+  const c=icon.getContext('2d');
+  c.translate(84,63);c.scale(3,3);
+  paintTeam(c,names,0,false);
+  return icon;
+}
 function drawPeople(t=0){
   if(!W||!H)return;
   const c=people;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
-
+  const [x,y]=screen(pos);
+  const scale=clamp(S*.84,.78,1.15);
+  const size=tripBearing?Math.min(scale,Math.min(x,W-x,y,H-y)/45):scale;
+  c.save();c.translate(x,y);
+  if(tripBearing)c.rotate(tripBearing);
+  c.scale(size,size);
+  paintTeam(c,mapTeam(),turning||!moving?0:Math.sin(t/80),true);
+  c.restore();
+}
+function paintTeam(c,names,phase,arrow){
   const ink='#273b36';
   function circle(x,y,r,color,stroke='',width=2){
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();
@@ -399,38 +421,35 @@ function drawPeople(t=0){
   }
   function stroke(path,color,w=2){c.strokeStyle=color;c.lineWidth=w;c.stroke(new Path2D(path))}
   function shape(path,color,border=ink,w=2){const v=new Path2D(path);c.fillStyle=color;c.fill(v);if(border){c.lineWidth=w;c.strokeStyle=border;c.stroke(v)}}
+  function oval(x,y,a,b,fill){
+    c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
+  }
   c.lineJoin='round';c.lineCap='round';
-  const p=screen(pos);
-
-  // Top view, as in the original TouchDesigner map. The bill points forward.
-  function person(x,y){
-    const phase=turning||!moving?0:Math.sin(t/80);
-    c.save();c.translate(x,y);
-    if(tripBearing)c.rotate(tripBearing);
-    const scale=clamp(S*.84,.78,1.15);
-    const size=tripBearing?Math.min(scale,Math.min(x,W-x,y,H-y)/45):scale;
-    c.scale(size,size);
-    function oval(x,y,a,b,fill){
-      c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
-    }
+  for(const [i,name] of names.entries()){
+    c.save();
+    if(names.length===2){c.translate(i?13:-13,0);c.scale(.69,.69)}
+    const skin=name==='Luis'?'#a96945':'#cf946b';
+    const stride=i?-phase:phase;
     circle(0,0,17.5,'#17252b','white',2.5);
-    for(const j of [-1,1])oval(j*5,8+j*phase*3,4,6,'#f2e5d5');
-    oval(0,2,14,9,'#208979');
-    for(const j of [-1,1])oval(j*12,1-j*phase*2,3,4,'#cf946b');
+    for(const j of [-1,1])oval(j*5,8+j*stride*3,4,6,'#f2e5d5');
+    oval(0,2,14,9,name==='Ana'?'#c54664':name==='Luis'?'#e67d28':'#208979');
+    for(const j of [-1,1])oval(j*12,1-j*stride*2,3,4,skin);
     oval(0,-3,8,9,'#56322b');
-    {
-      oval(0,-7,7,6,'#dc9e73');
-      oval(0,-5,8,6,'#32639a');
-      shape('M-8 -9 Q-9 -17 0 -20 Q9 -17 8 -9 Q0 -12 -8 -9Z','#ffcf27','#453021',1.3);
-      // Keep the bearing visible in every game state, including between questions.
-      const arrow='M-10 -22L0 -41 10 -22 0 -26Z';
-      stroke(arrow,'white',5);
-      shape(arrow,'#ffcd14','#152024',2.2);
+    if(name==='Ana'){
+      oval(0,-8,7,6,skin);oval(0,-4,9,9,'#442727');
+      circle(0,2,4,'#f1b99c');circle(0,7,5,'#673434');
+    }else{
+      oval(0,-7,7,6,name==='Leo'?'#dc9e73':skin);
+      oval(0,-5,8,6,name==='Leo'?'#32639a':'#933420');
+      shape('M-8 -9 Q-9 -17 0 -20 Q9 -17 8 -9 Q0 -12 -8 -9Z',name==='Leo'?'#ffcf27':'#fff4e0','#453021',1.3);
     }
     c.restore();
   }
-
-  person(...p);
+  if(arrow){
+    const tip='M-10 -22L0 -41 10 -22 0 -26Z';
+    stroke(tip,'white',5);
+    shape(tip,'#ffcd14','#152024',2.2);
+  }
 }
 const credits='<p class="fine">Calles basadas en la <a target="_blank" rel="noopener" href="https://data.cityofnewyork.us/d/inkn-q76z">red vial de NYC OTI</a>. El plano es un esquema. Vista aérea recortada con rótulos de juego sobre <a target="_blank" rel="noopener" href="https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f">NYC Orthos 2024</a>, © Ciudad de Nueva York, NYC OTI, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>';
 $('credit').onclick=()=>{modal('El mapa').innerHTML=credits};

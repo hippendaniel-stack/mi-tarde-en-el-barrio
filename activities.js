@@ -2,14 +2,14 @@
 const games=[
   {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Guía a Leo a un lugar o haz un recorrido de varias paradas.',pic:8,render:directions,
    help:'Hay varios caminos. Elige una indicación y Leo camina hasta la próxima esquina o hasta su destino. Leo siempre mira hacia arriba. Puedes volver por la misma calle. Usa las tres calles y las dos avenidas del mapa. En «Varios lugares», visita las paradas en orden. Tú eliges el camino.'},
-  {id:'lugares',title:'¿Dónde está Ana?',subtitle:'Lee y toca un lugar en el mapa.',pic:0,render:challenge,
-   help:'Lee lo que dice Ana. Toca un lugar en el mapa. Leo va allí. ¿Necesitas ayuda? Toca «Otra frase».'},
+  {id:'lugares',title:'¿Quién va?',subtitle:'Elige un grupo y un lugar. Practica el verbo «ir».',pic:5,render:irActivity,
+   help:'Tú eres Leo. Elige «Yo», «Nosotros» o «Ellos». Toca un lugar y completa la frase con «voy», «vamos» o «van». Visita los seis lugares. Usa cada grupo dos veces. Toca «El verbo ir» para ver ejemplos.'},
   {id:'colores',title:'Los colores del barrio',subtitle:'Lleva a Leo a un lugar y describe su foto.',pic:4,render:stationActivity,
    help:'Toca los nombres del mapa. Elige el color de cada cosa. Fíjate en el género y el número. Para visitar Santa Cecilia, toca «Calle 106».'},
   {id:'horas',title:'¡A tiempo!',subtitle:'Toca el lugar y elige la hora.',pic:6,render:meet,
    help:'Toca el lugar en el mapa. Después, elige la hora. Toca «Las horas» para ver los ejemplos.'},
-  {id:'tamales',title:'En Tamales Lupita',subtitle:'Compara los tamales y di qué sabor te gusta más.',pic:1,render:tamales,
-   help:'Toca Tamales Lupita en el mapa. Mira los dibujos. Elige una frase y léela en voz alta. ¿Qué sabor te gusta más? Tú decides. Toca «Ejemplos» para ver las frases. Los sabores son ejemplos para la clase.'}
+  {id:'tamales',title:'En Tamales Lupita',subtitle:'Toca un tamal y forma una frase.',pic:1,render:tamales,
+   help:'Toca el tamal que te gusta más. Leo va a Tamales Lupita. Para formar la frase, toca las palabras en orden o arrástralas a «Tu frase». Lee la frase a tu pareja. Después, compara los tamaños. Toca «Ejemplos» para ver las frases. Los sabores son ejemplos para la clase.'}
 ];
 function next(label='Siguiente',fn){
   return button($('continue'),label,fn,'primary');

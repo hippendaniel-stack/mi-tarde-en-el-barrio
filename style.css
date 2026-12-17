@@ -387,24 +387,61 @@ button.albumLink{min-height:35px;font-size:.97rem}
 
 .tamalModels p{margin:0;padding:9px 0;border-bottom:1px solid var(--line)}
 .tamalModels p:last-child{border-bottom:0}
-.tamalOptions{grid-template-columns:1fr}
-.tamalOptions button{line-height:1.32}
-.tamales #scene{display:block;background:white;height:auto;overflow:visible}
-.tamalesPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--line);padding-bottom:14px}
-.tamalesPair figure{margin:0;text-align:center}
-/* Una hoja de ilustraciones. Cada recuadro ocupa un cuarto de la imagen. */
-.tamalesPair .drawing{width:100%;max-width:235px;aspect-ratio:3/2;margin:0 auto 5px;background-image:url('tamales-aula.jpg');background-size:200% 200%;background-repeat:no-repeat}
+.tamales #exercise{margin-top:14px}
+.tamales #instructions{margin-top:6px}
+.tamales #instructions .phrase>span:first-child{font-size:1rem}
+.tamalesPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tamalCard{display:flex;flex-direction:column;gap:0;align-items:center;padding:8px 4px 10px;min-width:0}
+.tamalCard:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor}
+.tamalCard[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.tamalCard[aria-pressed=true] strong{color:var(--blue)}
+.tamalCard .taste{font-size:.92rem;color:var(--muted);margin-top:2px}
+.tamalPlate{display:block;isolation:isolate;position:relative;width:100%;max-width:222px;aspect-ratio:3/2;margin:0 auto 6px}
+.tamalCard[aria-pressed=true] .tamalPlate:before{content:"";position:absolute;inset:7% 1% 2%;border-radius:50%;background:#f5faff;box-shadow:inset 0 0 0 1px #7295b4,inset 0 0 0 4px white,inset 0 0 0 6px #678eb8,inset 0 0 0 10px white,inset 0 0 0 11px #bed2e2,0 2px 1px #c4d3df}
+.tamalPlate .drawing{display:block;width:100%;height:100%;background-image:url('tamales-aula.jpg');background-size:200% 200%;background-repeat:no-repeat;mix-blend-mode:multiply}
 .tamalesPair .pollo{background-position:0 0}
 .tamalesPair .queso{background-position:100% 0;transform:scale(.67)}
 .tamalesPair .frijoles{background-position:0 100%;transform:scale(.67)}
 .tamalesPair .pina{background-position:100% 100%;transform:scale(.86)}
-.tamalesPair figcaption strong,.tamalesPair figcaption span{display:block}
-.tamalesPair figcaption span{font-size:.94rem;color:var(--muted)}
+.tamalSentence{margin:14px 0 10px;padding:10px 0;min-height:50px;border-bottom:1px solid #879aaf;font-size:1.13rem;line-height:1.35;font-weight:bold}
+.tamalSentence.empty{font-weight:normal;color:var(--muted)}
+.tamalSentence.drop{background:var(--light);border-color:var(--blue)}
+.tamalSentence.ready{border:0;padding:4px 0}
+.tamalBank{display:flex;gap:8px;flex-wrap:wrap}
+.tamalBank button{padding:9px 12px}
+.tamalBank button:disabled{border-color:#dbe1e7;background:#f2f4f6;color:#68717b}
 .tamales #tools{margin-top:12px;padding-top:0;border:0}
 .tamales #tools button{min-height:36px;font-size:.9rem}
-@media(max-width:760px),(max-height:650px){
- .tamalesPair .drawing{max-width:166px}
- .tamalesPair{padding-bottom:9px}
- .tamalesPair figcaption{font-size:.94rem}
- .tamalesPair figcaption span{font-size:.88rem}
+@media(max-width:760px),(max-height:700px){
+ .tamalPlate{max-width:150px;margin-bottom:2px}
+ .tamalCard{padding:4px 3px 6px;font-size:.96rem}
+ .tamalCard .taste{font-size:.88rem}
+ .tamales #question{font-size:1.27rem}
+ .tamales #exercise{margin-top:10px}
+ .tamalSentence{margin:8px 0;padding:6px 0;min-height:36px;font-size:1.03rem}
+ .tamalBank{gap:6px}
+ .tamalBank button{padding:8px;font-size:.95rem}
+}
+
+.lugares #instructions{margin-top:10px}
+.lugares #exercise{margin-top:14px}
+.irTeams button{display:grid;grid-template-columns:56px 1fr auto;gap:12px;line-height:1.25}
+.irTeams button:disabled,.irPlaces button:disabled{opacity:.67;background:#f2f4f5}
+.irTeams canvas{position:static;width:56px;height:42px}
+.irNames span,.irCount,.irPlaces small{display:block;color:var(--muted);font-size:.92rem}
+.irHint{margin-top:10px}
+.irPlaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.irPlaces button{display:grid;grid-template-columns:44px 1fr;justify-items:start;text-align:left;gap:0 9px;min-height:69px;padding:6px 8px;line-height:1.2}
+.irPlaces img{width:44px;height:54px;object-fit:cover;grid-row:span 2}
+.irPlaces small{font-size:.8rem}
+.irPlaces button:not(:disabled) span{grid-row:span 2}
+.irVerbs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.irVerbs button{justify-content:center}
+.lugares #tools{margin-top:12px;gap:8px 18px}
+@media(max-width:950px),(max-height:680px){
+ .irPlaces button{grid-template-columns:32px 1fr;gap:0 6px;font-size:.9rem;min-height:56px;padding:4px}
+ .irPlaces img{width:32px;height:43px}
+ .irTeams button{gap:8px;padding:6px 9px}
+ .irTeams canvas{height:39px;width:52px}
+ .irNames span,.irCount{font-size:.89rem}
 }

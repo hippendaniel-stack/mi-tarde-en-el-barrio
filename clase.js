@@ -34,7 +34,7 @@ function atPlace(){
 function placeLeo(){
   pos=pt[atPlace()?.goal??1];
 }
-function sendLeo(w,arrive){
+function sendLeo(w,arrive,status='Leo camina…'){
   if(moving||!!w.south!==south)return;
   const path=streetPath(atPlace()?.goal??1,w.goal);
   const finishWalk=()=>{
@@ -50,7 +50,7 @@ function sendLeo(w,arrive){
   $('area').disabled=true;
   $('mapNames').replaceChildren();
   $('lesson').scrollTop=0;
-  $('progress').textContent='Leo camina…';
+  $('progress').textContent=status;
   const start=performance.now();
   function step(now){
     if(!moving)return;
@@ -69,22 +69,13 @@ function sendLeo(w,arrive){
   frameId=requestAnimationFrame(step);
 }
 function commitTurn(){save();renderGame()}
-// Ana usa una frase corta. La segunda frase da más información sin marcar el mapa.
-const anaPlaces=[
-  ['Estoy a la derecha de la iglesia.', 'Estoy en la calle 112.', '¿De qué color es la tienda?'],
-  ['Como tamales.', 'Estoy en la calle 112.', '¿Te gustan los tamales?'],
-  ['Aquí me corto el pelo.', 'Estoy al lado de Tamales Lupita.', '¿Tienes el pelo largo o corto?'],
-  ['Aquí hay pescado.', 'Estoy en la Tercera Avenida.', '¿Te gusta el pescado?'],
-  ['Estoy en la iglesia.', 'Veo una puerta roja.', '¿Hay una iglesia en tu barrio?'],
-  ['Hay pan y leche.', 'Estoy al lado de la floristería.', '¿Qué hay en la tienda de tu barrio?'],
-  ['Veo flores.', 'Estoy al lado de la bodega.', '¿De qué color son las flores?'],
-  null,
-  ['Veo arte en la calle.', 'Estoy en la calle 111.', 'Mira el video. ¿Hay arte en tu calle?']
-];
-function anaRounds(){
-  // Empezar con un nombre del mapa y seguir con palabras de uso diario.
-  return [4,1,...mix([3,5,6,8])];
-}
+// Preguntas para las cuatro citas.
+const timeQuestions={
+  8:'Mira el video. ¿Hay arte en tu calle?',
+  2:'¿Tienes el pelo largo o corto?',
+  6:'¿De qué color son las flores?',
+  4:'¿Hay una iglesia en tu barrio?'
+};
 const appointments=[
   [8,'Ana','3:00','las tres'],
   [2,'Luis','3:15','las tres y cuarto'],
@@ -92,9 +83,9 @@ const appointments=[
   [4,'Pablo','4:00','las cuatro']
 ];
 const examples={
-  lugares:{title:'Los lugares',link:'Palabras',text:'Lee las palabras. Después, busca a Ana en el mapa.',
-    rows:[['La iglesia','una puerta roja'],['La bodega','pan y leche'],['La floristería','flores'],['La pescadería','pescado'],['Tamales Lupita','tamales'],['El mural','arte en la calle'],['El salón de belleza','el pelo'],['La ferretería','a la derecha de la iglesia']],
-    example:'Ana dice «Veo flores». Toca la floristería.'},
+  lugares:{title:'El verbo ir',link:'El verbo ir',
+    rows:[['Yo','voy'],['Nosotros','vamos'],['Ellos','van']],
+    example:'Yo voy al salón de belleza. Nosotros vamos a la bodega. Ellos van a Tamales Lupita.'},
   horas:{title:'La hora',link:'Las horas',text:'Mira la hora. Lee las palabras.',
     rows:appointments.map(a=>[a[2],a[3]]),
     example:'Ana dice «A las tres y media». Elige 3:30.'},
@@ -135,45 +126,116 @@ function learnFirst(){
   };
   return false;
 }
-function challenge(){
-  if(learnFirst())return;
-  // Una partida abierta sin respuestas también empieza por la frase más fácil.
-  if(!state.deck||(!state.anaIntro&&!state.started&&!state.index&&!state.hit)){
-    state.anaIntro=true;
-    state.deck=anaRounds();state.lines=[];save();
+// Cada equipo visita dos de los seis negocios. El alumno decide el orden.
+const irShops=[5,1,2,0,3,6];
+const irTeams=[
+  {name:'Yo',verb:'voy',people:['Leo'],label:'Leo'},
+  {name:'Nosotros',verb:'vamos',people:['Leo','Ana'],label:'Ana y yo'},
+  {name:'Ellos',verb:'van',people:['Luis','Ana'],label:'Ana y Luis'}
+];
+const irIdeas={
+  0:'¿De qué color es la tienda?',
+  1:'¿Qué palabras en español ves?',
+  2:'¿Tienes el pelo largo o corto?',
+  3:'¿Qué ves en la foto?',
+  5:'En Nueva York, una bodega es una tienda de barrio. ¿Hay una en tu calle?',
+  6:'¿De qué color son las flores?'
+};
+function irTo(w){
+  return ('a '+placeName(w)).replace(/^a el /,'al ');
+}
+function irActivity(){
+  state.visits??=[];
+  const visits=state.visits;
+  const total=irShops.length;
+  if(state.done){review(visits.map(v=>v.line),'Nuestro recorrido');return}
+  state.examplesRead=true;
+  learnFirst();
+  const step=visits.length+' de '+total+' lugares';
+  const team=irTeams[state.team],destination=findSite(state.destination);
+  const visited=pic=>visits.some(v=>v.pic===pic);
+  const left=irShops.filter(pic=>!visited(pic));
+  function redraw(){
+    commitTurn();
+    $('question').focus({preventScroll:true});
   }
-  const pic=state.deck[state.index],target=findSite(pic);
-  if(state.done){review(state.lines,'¡Muy bien!');return}
-  const label=(state.index+1)+' de '+state.deck.length;
-  if(state.hit){
-    sitePhoto(target,target.title);
-    promptFor(label,'¡Aquí está Ana!',state.lines.at(-1));
-    classQuestion(target);
-    next(state.index+1===state.deck.length?'Terminar':'Siguiente',()=>{
-      if(state.index+1===state.deck.length){finish();return}
-      state.index++;state.hit=false;state.more=false;state.notice='';commitTurn();
-    });return;
+  if(state.arrived){
+    sitePhoto(destination,destination.title);
+    promptFor(step,visits.at(-1).line,'Lee la frase en voz alta.');
+    const ask=el('div','look');
+    ask.append(el('strong','','En parejas'),el('p','',irIdeas[destination.pic]));
+    $('exercise').append(ask);
+    next(left.length?'Otro lugar':'Terminar',()=>{
+      if(!left.length){finish();return}
+      delete state.destination;delete state.team;delete state.forms;
+      state.arrived=false;redraw();
+    });
+    return;
   }
   function visit(w){
-    sendLeo(w,()=>{
-      if(w.pic===pic){
-        state.hit=true;
-        state.lines.push('Ana está en '+placeName(w)+'.');
-      }else{
-        state.notice=true;
-        state.more=true;
-        recordError(state.index);
+    if(!irShops.includes(w.pic)||visited(w.pic)){
+      const lead=visited(w.pic)?'Ya visitamos este lugar.':'Elige una tienda o el salón.';
+      feedback(lead,'Puedes ir '+irTo(findSite(left[0]))+'.',false);return;
+    }
+    state.destination=w.pic;state.started=true;redraw();
+  }
+  mapChoice(visit,false);
+  if(!team){
+    const q=destination?'¿Quién va '+irTo(destination)+'?':'¿Quién va?';
+    promptFor(step,q,'Tú eres Leo. Elige una opción.');
+    const list=el('div','options irTeams');
+    $('exercise').append(list);
+    irTeams.forEach((group,i)=>{
+      const count=visits.filter(v=>v.team===i).length;
+      const choice=button(list,'',()=>{
+        state.team=i;state.started=true;state.forms=mix(irTeams.map(t=>t.verb));redraw();
+      });
+      const names=el('span','irNames');
+      names.append(el('strong','',group.name),el('span','',group.label));
+      choice.append(teamPortrait(group.people),names,el('span','irCount',count===2?'Listo':count+' de 2'));
+      choice.disabled=count===2;
+    });
+    $('exercise').append(el('p','note irHint','Usa cada opción dos veces.'));
+    if(destination)button($('tools'),'Cambiar de lugar',()=>{delete state.destination;redraw()},'link');
+    return;
+  }
+  button($('tools'),'Cambiar de grupo',()=>{delete state.team;redraw()},'link');
+  if(!destination){
+    const questions=['¿Adónde voy?','¿Adónde vamos?','¿Adónde van?'];
+    promptFor(step,questions[state.team],'Toca un lugar en el mapa o en la lista.');
+    const list=el('div','irPlaces');
+    $('exercise').append(list);
+    for(const pic of irShops){
+      const w=findSite(pic);
+      const dest=button(list,'',()=>visit(w));
+      dest.append(photo(pic,''),el('span','',w.title));
+      if(visited(pic)){dest.disabled=true;dest.append(el('small','','Visitado'))}
+    }
+    return;
+  }
+  const to=irTo(destination);
+  promptFor(step,team.name+' ___ '+to+'.','Elige la forma de «ir».');
+  const options=el('div','options irVerbs');
+  $('exercise').append(options);
+  for(const verb of state.forms){
+    const option=button(options,verb,()=>{
+      if(moving)return;
+      if(verb!==team.verb){
+        recordError(visits.length);option.disabled=true;option.classList.add('incorrect');
+        const other=irTeams.find(t=>t.verb===verb);
+        feedback(other.name+' '+verb+'.','Prueba otra vez.',false);
+        return;
       }
-      commitTurn();
+      const line=team.name+' '+verb+' '+to+'.';
+      feedback('');option.classList.add('correct');
+      $('question').textContent=line;
+      sendLeo(destination,()=>{
+        visits.push({team:state.team,pic:destination.pic,line});
+        state.arrived=true;redraw();
+      },team.name+' '+verb+'…');
     });
   }
-  const [first,second]=anaPlaces[pic];
-  const extra=state.more||!!state.notice;
-  promptFor(label,'¿Dónde está Ana?', 'Ana dice «'+first+(extra?' '+second:'')+'»');
-  lines($('exercise'),'Toca un lugar en el mapa.');
-  if(!extra)button($('tools'),'Otra frase',()=>{state.more=true;commitTurn()},'link');
-  mapChoice(visit,false);
-  if(state.notice)feedback('Ana no está aquí.','Toca otro lugar.',false);
+  button($('tools'),'Cambiar de lugar',()=>{delete state.destination;redraw()},'link');
 }
 function meet(){
   if(learnFirst())return;
@@ -229,93 +291,152 @@ const observe=[
 ];
 function classQuestion(w){
   const note=el('div','look');
-  note.append(el('strong','','En clase'),el('p','',examples[active]?anaPlaces[w.pic][2]:observe[w.pic]));
+  note.append(el('strong','','En clase'),el('p','',active==='horas'?timeQuestions[w.pic]:observe[w.pic]));
   $('exercise').append(note);
 }
-// Ilustraciones de clase. Ambos dibujos usan la misma escala.
+// Los sabores y tamaños son ejemplos para la clase.
 const fillings={
-  pollo:['picante','pollo'],
-  queso:['suave','queso'],
-  frijoles:['salado','frijoles'],
-  piña:['dulce','pina']
+  pollo:['picante','pollo',3],
+  queso:['suave','queso',1],
+  frijoles:['salado','frijoles',1],
+  piña:['dulce','pina',2]
 };
-function showPair(pair){
-  const scene=$('scene');
-  const group=el('div','tamalesPair');
-  for(const type of pair){
-    const [flavor,sprite]=fillings[type];
-    const card=el('figure'),drawing=el('div','drawing '+sprite);
-    drawing.setAttribute('aria-hidden','true');
-    const caption=el('figcaption');
-    caption.append(el('strong','','De '+type),el('span','',flavor));
-    card.append(drawing,caption);group.append(card);
-  }
-  scene.append(group);
-}
-
-// Las dos frases de gusto son válidas. El tamaño se compara con el dibujo.
-function tasteRound(a,b){
-  const prefer=(x,y)=>'Me gusta más el sabor '+fillings[x][0]+' que el '+fillings[y][0]+'.';
-  return {pair:[a,b],question:'¿Qué sabor te gusta más?',options:[prefer(a,b),prefer(b,a)]};
-}
-function compareSize(a,adjective,b){
-  return 'El tamal de '+a+' es más '+adjective+' que el de '+b+'.';
-}
 const tamalRounds=[
-  tasteRound('pollo','queso'),
-  {pair:['pollo','queso'],question:'¿Cuál es más grande?',
-   options:[compareSize('queso','grande','pollo'),compareSize('pollo','grande','queso')],answer:1},
-  {pair:['frijoles','piña'],question:'¿Cuál es más pequeño?',
-   options:[compareSize('frijoles','pequeño','piña'),compareSize('piña','pequeño','frijoles')],answer:0},
-  tasteRound('frijoles','piña'),
-  {pair:['pollo','frijoles'],question:'¿Cómo es el tamal de frijoles?',
-   options:[compareSize('frijoles','grande','pollo'),compareSize('frijoles','pequeño','pollo')],answer:1}
+  {pair:['pollo','queso'],task:'sabor',question:'¿Qué sabor te gusta más?'},
+  {pair:['pollo','queso'],task:'grande',question:'¿Cuál es más grande?'},
+  {pair:['frijoles','piña'],task:'pequeño',question:'¿Cuál es más pequeño?'},
+  {pair:['frijoles','piña'],task:'sabor',question:'¿Qué sabor te gusta más?'},
+  {pair:['pollo','frijoles'],task:'libre',question:'Compara los dos tamales.'}
 ];
+function tamalParts(round,choice){
+  const a=round.pair[choice],b=round.pair[1-choice];
+  const size=fillings[a][2]>fillings[b][2]?'grande':'pequeño';
+  const parts=round.task==='sabor'
+    ?['Me gusta más','el sabor '+fillings[a][0],'que el '+fillings[b][0]]
+    :['El tamal de '+a,'es más '+size,'que el de '+b];
+  return {parts,size};
+}
+function showPair(round,choose){
+  const group=el('div','tamalesPair');
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',round.question);
+  for(const [i,type] of round.pair.entries()){
+    const [flavor,sprite]=fillings[type];
+    const card=button(group,'',()=>choose(i,card),'tamalCard');
+    card.setAttribute('aria-label','Tamal de '+type+', '+flavor);
+    card.setAttribute('aria-pressed',String(state.pick===i));
+    const plate=el('span','tamalPlate');
+    plate.setAttribute('aria-hidden','true');
+    plate.append(el('span','drawing '+sprite));
+    card.append(plate,el('strong','','De '+type),el('span','taste',flavor));
+    if(state.pick!=null&&round.task!=='sabor'&&round.task!=='libre')card.disabled=true;
+  }
+  $('exercise').append(group);
+}
+function buildComparison(round){
+  const {parts,size}=tamalParts(round,state.pick);
+  const sentence=el('div','tamalSentence');
+  sentence.setAttribute('role','status');
+  const bank=el('div','tamalBank');
+  $('exercise').append(sentence,bank);
+  const buttons=[];
+  function update(){
+    sentence.textContent=state.pieces?parts.slice(0,state.pieces).join(' ')+' …':'Tu frase';
+    sentence.classList.toggle('empty',!state.pieces);
+    for(const {id,b} of buttons)b.disabled=id<state.pieces;
+  }
+  function add(id){
+    if(id<state.pieces||state.lines[state.index])return;
+    if(id!==state.pieces){
+      recordError(state.index);
+      const tip=id===3&&state.pieces===1?'Mira el tamaño de los dos tamales.':
+        state.pieces===0?'Empieza con «'+parts[0]+'».':'Ahora toca «'+parts[state.pieces]+'».';
+      feedback('Prueba otra vez.',tip,false);
+      return;
+    }
+    feedback('');
+    state.pieces++;
+    if(state.pieces===parts.length){
+      state.lines[state.index]=parts.join(' ')+'.';
+      commitTurn();
+      $('question').focus({preventScroll:true});
+      return;
+    }
+    update();save();
+    buttons.find(x=>!x.b.disabled).b.focus({preventScroll:true});
+  }
+  for(const id of state.order){
+    const label=id===3?(size==='grande'?'es más pequeño':'es más grande'):parts[id];
+    const b=button(bank,label,()=>add(id));
+    buttons.push({id,b});
+    b.draggable=true;
+    b.ondragstart=e=>{
+      e.dataTransfer.setData('text/plain',label);
+      e.dataTransfer.effectAllowed='move';
+      sentence.classList.add('drop');
+    };
+    b.ondragend=()=>sentence.classList.remove('drop');
+  }
+  sentence.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move'};
+  sentence.ondrop=e=>{
+    e.preventDefault();sentence.classList.remove('drop');
+    const item=buttons.find(x=>!x.b.disabled&&x.b.textContent===e.dataTransfer.getData('text/plain'));
+    if(item)add(item.id);
+  };
+  update();
+}
 function tamales(){
-  const shop=findSite(1),g=examples.tamales;
+  const shop=findSite(1);
   button($('tools'),'Foto de Tamales Lupita',()=>openTour(shop),'link');
-  if(state.done){
-    review(state.lines,'Tus frases');
-    return;
-  }
-  const t=tamalRounds[state.index];
-  showPair(t.pair);
-  if(atPlace()!==shop){
-    promptFor('Antes de jugar',g.title,'Toca Tamales Lupita en el mapa.');
-    guideContent($('exercise'),g);
-    if(state.notice)feedback('Leo está en '+placeName(atPlace())+'.','Toca Tamales Lupita.',false);
-    mapChoice(w=>sendLeo(w,()=>{
-      state.notice=w!==shop;state.examplesRead=w===shop;commitTurn();
-    }),false);
-    return;
-  }
-  if(learnFirst())return;
+  if(state.done){review(state.lines,'Tus frases');return}
+  state.lines??=[];
+  state.examplesRead=true;
+  learnFirst();
+  const t=tamalRounds[state.index],atShop=atPlace()===shop;
   const last=state.index===tamalRounds.length-1;
-  const opinion=t.answer===undefined;
   const step=(state.index+1)+' de '+tamalRounds.length;
-  const line=state.lines?.[state.index];
+  const line=state.lines[state.index];
+  function choose(i,card){
+    if(moving||state.pick===i)return;
+    const {size}=tamalParts(t,i);
+    if(t.task!=='sabor'&&t.task!=='libre'&&size!==t.task){
+      recordError(state.index);
+      feedback('Ese es más '+size+'.','Toca el más '+t.task+'.',false);
+      return;
+    }
+    card.setAttribute('aria-pressed','true');
+    feedback('');
+    function startPhrase(){
+      state.pick=i;state.pieces=0;state.notice=false;
+      state.lines.length=state.index;
+      state.order=mix(last?[0,1,2,3]:[0,1,2]);
+      if(state.order[0]===0&&state.order[1]===1)state.order.reverse();
+      commitTurn();
+      $('question').focus({preventScroll:true});
+    }
+    if(atShop)startPhrase();
+    else sendLeo(shop,startPhrase);
+  }
+  showPair(t,choose);
+  if(!atShop){
+    mapChoice(w=>sendLeo(w,()=>{state.notice=w!==shop;commitTurn()}),false);
+    if(state.notice)feedback('Leo está en '+placeName(atPlace())+'.','Toca Tamales Lupita o elige un tamal.',false);
+  }
   if(line){
-    promptFor(step,line,opinion?'Lee la frase y pregunta a tu pareja «¿Y a ti?».':'Lee la frase en voz alta.');
+    promptFor(step,'¡Muy bien!',t.task==='sabor'?'Lee la frase y pregunta «¿Y a ti?».':'Lee la frase en voz alta.');
+    $('exercise').append(el('p','tamalSentence ready',line));
     next(last?'Terminar':'Siguiente',()=>{
       if(last){finish();return}
-      state.index++;commitTurn();
+      state.index++;delete state.pick;delete state.order;delete state.pieces;
+      commitTurn();
+      $('question').focus({preventScroll:true});
     });
-    if(opinion)button($('tools'),'Cambiar mi respuesta',()=>{
-      state.lines.pop();commitTurn();
-    },'link');
-    return;
-  }
-  promptFor(step,t.question,opinion?'Elige tu respuesta.':'Mira los dibujos. Elige una frase.');
-  const options=el('div','options tamalOptions');
-  $('exercise').append(options);
-  for(const [i,choice] of t.options.entries()){
-    const b=button(options,choice,()=>{
-      if(opinion||i===t.answer){
-        if(!state.lines)state.lines=[];
-        state.lines[state.index]=choice;commitTurn();return;
-      }
-      recordError(state.index);b.disabled=true;b.classList.add('incorrect');
-      feedback('Mira otra vez.',t.options[t.answer],false);
-    });
+  }else if(state.pick!=null){
+    promptFor(step,'Forma la frase.','Toca las palabras en orden.');
+    buildComparison(t);
+  }else{
+    const tip=!atShop?'Toca un tamal para llevar a Leo a Tamales Lupita.':
+      last?'Toca un tamal para empezar.':'Toca un tamal.';
+    promptFor(step,t.question,tip);
   }
 }
