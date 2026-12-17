@@ -74,7 +74,7 @@ function finish(){
 }
 function review(words,heading='¡Muy bien!',extra=state.misses){
   const practice=new Set(extra);
-  if(active==='lugares')promptFor('Fin',heading,'Lee las frases.');
+  if(examples[active])promptFor('Fin',heading,'Lee las frases.');
   else promptFor('Actividad completa',heading,'Repasa las frases.',practice.size?'Primero, practica las frases en azul.':'');
   const ordered=words.map((es,i)=>({es,again:practice.has(i)})).sort((a,b)=>Number(b.again)-Number(a.again));
   const panel=el('div','review');
@@ -139,7 +139,7 @@ function navigate(){
   const address=location.hash.slice(1).replace(/\/mas$/,'');
   const [kind,slug]=address.split('/');
   const chosen=kind==='colores'&&placeById(slug);
-  const page=chosen?kind:address==='compras'?'horas':address;
+  const page=chosen?kind:address==='compras'?'horas':kind==='frases'?'tamales':address;
   const g=(walk||location.hash==='#'+longMenu)?games[0]:games.find(g=>g.id===page);
   active=g?.id||'';
   regionSouth=false;pickPlace=null;moving=false;
@@ -148,7 +148,7 @@ function navigate(){
   document.title=(walk?walk.title+' · ':g?g.title+' · ':'')+'Mi tarde en El Barrio';
   if(!g){showMenu();window.scrollTo(0,0);return}
   $('home').hidden=$('help').hidden=false;
-  $('title').textContent=['Indicaciones','Lugares','Colores','La hora','Frases'][games.indexOf(g)];
+  $('title').textContent=['Indicaciones','Lugares','Colores','La hora','Tamales'][games.indexOf(g)];
   state=progress[practiceKey()]||{index:0,done:false,misses:[]};
   if(active==='colores'&&state.site!=null)state.at=state.site;
   if(chosen){

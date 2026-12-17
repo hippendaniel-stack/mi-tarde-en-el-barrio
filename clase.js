@@ -4,10 +4,6 @@ const findSite=pic=>walks.find(w=>w.pic===pic);
 function placeName(w){
   return w.title.replace(/^(El|La) /,x=>x.toLowerCase());
 }
-function goPhrase(w){
-  const name=placeName(w);
-  return 'Ve '+(name.startsWith('el ')?'al '+name.slice(3):'a '+name)+'.';
-}
 function streetPath(from,to){
   if(from===to)return [from];
   const edges=[];
@@ -79,140 +75,137 @@ const anaPlaces=[
   ['Como tamales.', 'Estoy en la calle 112.', '¿Te gustan los tamales?'],
   ['Aquí me corto el pelo.', 'Estoy al lado de Tamales Lupita.', '¿Tienes el pelo largo o corto?'],
   ['Aquí hay pescado.', 'Estoy en la Tercera Avenida.', '¿Te gusta el pescado?'],
-  ['Estoy en la iglesia.', 'Estoy en la calle 112.', '¿Hay una iglesia en tu barrio?'],
+  ['Estoy en la iglesia.', 'Veo una puerta roja.', '¿Hay una iglesia en tu barrio?'],
   ['Hay pan y leche.', 'Estoy al lado de la floristería.', '¿Qué hay en la tienda de tu barrio?'],
-  ['Veo muchas flores.', 'Estoy al lado de la bodega.', '¿De qué color son las flores?'],
+  ['Veo flores.', 'Estoy al lado de la bodega.', '¿De qué color son las flores?'],
   null,
   ['Veo arte en la calle.', 'Estoy en la calle 111.', 'Mira el video. ¿Hay arte en tu calle?']
 ];
 function anaRounds(){
   // Empezar con un nombre del mapa y seguir con palabras de uso diario.
-  return [4,1,...mix([3,5,6]),mix([0,2,8])[0]];
+  return [4,1,...mix([3,5,6,8])];
 }
-const phraseInfo=[
-  ['Necesito herramientas para arreglar una silla.','En la ferretería hay herramientas.'],
-  ['Quiero comer un tamal de queso.','En Tamales Lupita hay tamales.'],
-  ['Quiero cortarme el pelo.','En el salón de belleza me corto el pelo.'],
-  ['Quiero ver el pescado fresco.','En la pescadería hay pescado fresco.'],
-  ['Quiero ver la cruz de la calle 112.','En la iglesia hay una cruz.'],
-  ['Necesito pan y una botella de agua.','En la bodega hay pan y leche.'],
-  ['Quiero oler las flores.','En la floristería hay flores.'],
-  null,
-  ['Quiero ver arte en la calle 111.','En el mural hay una mujer y una bicicleta.']
+const appointments=[
+  [8,'Ana','3:00','las tres'],
+  [2,'Luis','3:15','las tres y cuarto'],
+  [6,'Sofía','3:30','las tres y media'],
+  [4,'Pablo','4:00','las cuatro']
 ];
-const mainStops=[0,1,2,3,4,5,6,8];
+const examples={
+  lugares:{title:'Los lugares',link:'Palabras',text:'Lee las palabras. Después, busca a Ana en el mapa.',
+    rows:[['La iglesia','una puerta roja'],['La bodega','pan y leche'],['La floristería','flores'],['La pescadería','pescado'],['Tamales Lupita','tamales'],['El mural','arte en la calle'],['El salón de belleza','el pelo'],['La ferretería','a la derecha de la iglesia']],
+    example:'Ana dice «Veo flores». Toca la floristería.'},
+  horas:{title:'La hora',link:'Las horas',text:'Mira la hora. Lee las palabras.',
+    rows:appointments.map(a=>[a[2],a[3]]),
+    example:'Ana dice «A las tres y media». Elige 3:30.'},
+  tamales:{title:'En Tamales Lupita',link:'Ejemplos',
+    rows:[['12 cm > 8 cm','más grande que'],['8 cm < 12 cm','más pequeño que'],['8 cm = 8 cm','tan grande como'],['Me gusta más.','Para mí, es mejor que…'],['Gracias por…','¡Gracias por la comida!']],
+    example:'Un tamal de 12 cm es más grande que uno de 8 cm.'}
+};
+function guideContent(parent,g){
+  const list=el('dl','guide');
+  for(const [a,b] of g.rows)list.append(el('dt','',a),el('dd','',b));
+  parent.append(list,el('p','sample',g.example));
+}
+function learnFirst(){
+  if(state.done)return false;
+  const g=examples[active];
+  if(!state.examplesRead){
+    promptFor('Antes de jugar',g.title,g.text);
+    guideContent($('exercise'),g);
+    next('Empezar',()=>{state.examplesRead=true;commitTurn()});
+    return true;
+  }
+  const link=$('destinations');
+  link.hidden=false;link.href='#'+active;link.textContent=g.link;
+  link.onclick=e=>{
+    e.preventDefault();
+    const box=modal(g.title);
+    guideContent(box,g);
+    button(box,'Volver',()=>$('dialog').close(),'primary');
+  };
+  return false;
+}
 function challenge(){
-  const search=active==='lugares';
+  if(learnFirst())return;
   // Una partida abierta sin respuestas también empieza por la frase más fácil.
-  if(!state.deck||(search&&!state.anaIntro&&!state.started&&!state.index&&!state.hit)){
-    if(search)state.anaIntro=true;
-    state.deck=search?anaRounds():mix(mainStops).slice(0,6);state.lines=[];save();
+  if(!state.deck||(!state.anaIntro&&!state.started&&!state.index&&!state.hit)){
+    state.anaIntro=true;
+    state.deck=anaRounds();state.lines=[];save();
   }
   const pic=state.deck[state.index],target=findSite(pic);
-  if(state.done){review(state.lines,search?'¡Muy bien!':'¡Leo llegó!');return}
+  if(state.done){review(state.lines,'¡Muy bien!');return}
   const label=(state.index+1)+' de '+state.deck.length;
   if(state.hit){
     sitePhoto(target,target.title);
-    promptFor(label,search?'¡Aquí está Ana!':'¡Ya estoy aquí!',state.lines.at(-1));
+    promptFor(label,'¡Aquí está Ana!',state.lines.at(-1));
     classQuestion(target);
     next(state.index+1===state.deck.length?'Terminar':'Siguiente',()=>{
       if(state.index+1===state.deck.length){finish();return}
-      state.index++;state.hit=false;state.more=false;state.notice='';state.draft='';commitTurn();
+      state.index++;state.hit=false;state.more=false;state.notice='';commitTurn();
     });return;
   }
   function visit(w){
     sendLeo(w,()=>{
       if(w.pic===pic){
         state.hit=true;
-        state.lines.push(search?'Ana está en '+placeName(w)+'.':goPhrase(w));
+        state.lines.push('Ana está en '+placeName(w)+'.');
       }else{
-        state.notice=search?'Ana no está aquí.':'Estoy en '+placeName(w)+'. '+phraseInfo[w.pic][1];
-        if(search)state.more=true;
-        state.draft='';recordError(state.index);
+        state.notice=true;
+        state.more=true;
+        recordError(state.index);
       }
       commitTurn();
     });
   }
-  if(search){
-    const [first,second]=anaPlaces[pic];
-    const extra=state.more||!!state.notice;
-    promptFor(label,'¿Dónde está Ana?', 'Ana dice «'+first+(extra?' '+second:'')+'»');
-    lines($('exercise'),'Toca un lugar en el mapa.');
-    if(!extra)button($('tools'),'Otra frase',()=>{state.more=true;commitTurn()},'link');
-    mapChoice(visit,false);
-  }else{
-    promptFor(label,'¿Adónde voy?', 'Leo dice «'+phraseInfo[pic][0]+'»');
-    const form=el('form','command'),field=el('input','classInput');
-    const prompt=el('label','','Escribe una frase con «Ve a…» o «Ve al…».');
-    field.type='text';field.maxLength=70;field.autocomplete='off';field.spellcheck=false;
-    field.value=state.draft||'';field.placeholder='Ve…';
-    field.oninput=()=>{state.draft=field.value;save()};
-    prompt.append(field);form.append(prompt);
-    const send=el('button','primary','Enviar a Leo');send.type='submit';form.append(send);
-    $('exercise').append(form);
-    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.,!¡¿?]/g,'').trim().replace(/\s+/g,' ').replace(/^leo /,'').replace(/ por favor$/,'');
-    form.onsubmit=e=>{
-      e.preventDefault();if(moving)return;
-      const answer=clean(field.value);
-      const place=walks.find(w=>!w.south&&[goPhrase(w),...(w.pic===2?['Ve al salón.']:[])].some(s=>clean(s)===answer));
-      if(place){visit(place);return}
-      recordError(state.index);
-      feedback('Revisa la frase.','Usa «Ve al» con «el» y «Ve a la» con «la». Con un nombre propio, usa «Ve a».',false);
-      field.focus();
-    };
-    button($('tools'),'Ver un ejemplo',()=>{lines(modal('Un ejemplo'),'Quiero leer un libro.','Ve a la biblioteca.')},'link');
-  }
-  if(state.notice){
-    if(search)feedback('Ana no está aquí.','Toca otro lugar.',false);
-    else feedback(state.notice,'Necesito ir a otro lugar. Escribe otra frase.',false);
-  }
+  const [first,second]=anaPlaces[pic];
+  const extra=state.more||!!state.notice;
+  promptFor(label,'¿Dónde está Ana?', 'Ana dice «'+first+(extra?' '+second:'')+'»');
+  lines($('exercise'),'Toca un lugar en el mapa.');
+  if(!extra)button($('tools'),'Otra frase',()=>{state.more=true;commitTurn()},'link');
+  mapChoice(visit,false);
+  if(state.notice)feedback('Ana no está aquí.','Toca otro lugar.',false);
 }
-const appointments=[
-  [8,'Ana',15,'a las tres y cuarto'],
-  [2,'Luis',30,'a las tres y media'],
-  [6,'Sofía',45,'a las cuatro menos cuarto'],
-  [4,'Pablo',60,'a las cuatro en punto']
-];
-const clockText=t=>String(3+Math.floor(t/60))+':'+String(t%60).padStart(2,'0');
 function meet(){
-  state.time??=5;
+  if(learnFirst())return;
   if(state.done){
-    review(appointments.map(([pic,name,time,words])=>name+' está en '+placeName(findSite(pic))+' '+words+'.'),'¡A tiempo!');
+    review(appointments.map(([pic,name,time,words])=>time+' · '+name+' está en '+placeName(findSite(pic))+' a '+words+'.'),'¡Muy bien!');
     return;
   }
   const [pic,name,when,words]=appointments[state.index],w=findSite(pic);
-  const status='Cita '+(state.index+1)+' de '+appointments.length;
-  const current=atPlace();
-  if(state.time===when&&current===w){
+  const status=(state.index+1)+' de '+appointments.length;
+  const message=name+' dice «Nos vemos en '+placeName(w)+' a '+words+'.»';
+  if(state.onTime){
     sitePhoto(w,w.title);
-    promptFor(status,'¡Llegaste a tiempo!',name+' dice «¡Hola, Leo! Son las '+words.slice(6)+'.»');
+    promptFor(status,'¡A tiempo!',when+' · Son '+words+'.');
     classQuestion(w);
-    next(state.index===appointments.length-1?'Terminar':'Siguiente cita',()=>{
+    next(state.index===appointments.length-1?'Terminar':'Siguiente',()=>{
       if(state.index===appointments.length-1){finish();return}
-      state.index++;commitTurn();
+      state.index++;state.onTime=false;state.notice='';commitTurn();
     });return;
   }
-  if(state.time>=when){
-    promptFor(status,'Se pasó la hora.',name+' te esperaba en '+placeName(w)+' '+words+'.');
-    next('Repetir esta cita',()=>{
-      const prior=appointments[state.index-1];
-      state.at=prior?.[0]??null;state.time=prior?.[2]??5;commitTurn();
-    });return;
+  if(atPlace()!==w){
+    promptFor(status,'¿Dónde está '+name+'?',message);
+    lines($('exercise'),'Toca el lugar en el mapa.');
+    if(state.notice)feedback(name+' no está aquí.','Toca otro lugar.',false);
+    mapChoice(place=>sendLeo(place,()=>{
+      state.notice=place!==w;
+      if(state.notice)recordError(state.index);
+      commitTurn();
+    }),false);
+    return;
   }
-  promptFor(status,'Son las '+clockText(state.time)+'.',name+' dice «Nos vemos en '+placeName(w)+' '+words+'.»');
-  const info=el('div','timing');
-  if(current)info.append(el('strong','','Estoy en '+placeName(current)+'.'));
-  info.append(el('p','','Toca un lugar del mapa o espera. Cada acción dura cinco minutos.'));
-  $('exercise').append(info);
-  function tick(){
-    state.started=true;state.time+=5;
-    if(state.time>=when&&state.at!==pic)recordError(state.index);
-    commitTurn();
+  promptFor(status,'¿A qué hora?',message);
+  const opts=el('div','options timeOptions');
+  $('exercise').append(opts);
+  for(const [, ,time,spoken] of appointments){
+    button(opts,time,()=>{
+      if(time===when){state.onTime=true;commitTurn();return}
+      recordError(state.index);
+      feedback(time+' · Son '+spoken+'.',name+' dice «A '+words+'».',false);
+    });
   }
-  next('Esperar cinco minutos',tick);
-  mapChoice(place=>sendLeo(place,tick),false);
 }
-
 // Preguntas abiertas sobre detalles de las imágenes de la visita.
 const observe=[
   'Mira el letrero. ¿Cómo se llama este lugar en español? ¿Y en tu barrio?',
@@ -227,6 +220,51 @@ const observe=[
 ];
 function classQuestion(w){
   const note=el('div','look');
-  note.append(el('strong','','En clase'),el('p','',active==='lugares'?anaPlaces[w.pic][2]:observe[w.pic]));
+  note.append(el('strong','','En clase'),el('p','',examples[active]?anaPlaces[w.pic][2]:observe[w.pic]));
   $('exercise').append(note);
+}
+// Ejemplos de clase, no datos sobre el menú del local.
+const tamalRounds=[
+  {context:'Pollo · 12 cm     Queso · 8 cm', phrase:'El tamal de pollo es más grande ___ el de queso.', options:['como','por','que'], answer:'que',note:'Más grande que. El de pollo mide 12 cm.'},
+  {context:'Queso · 8 cm     Frijoles · 8 cm',phrase:'El tamal de queso es tan grande ___ el de frijoles.',options:['como','que','por'],answer:'como',note:'Tan grande como. Los dos miden 8 cm.'},
+  {context:'Queso · 8 cm     Pollo · 12 cm',phrase:'El tamal de queso es ___ el de pollo.',options:['más grande que','más pequeño que','tan grande como'],answer:'más pequeño que',note:'Más pequeño que. El de queso mide 8 cm.'},
+  {context:'Leo dice «Me gusta más el tamal de pollo».',phrase:'Para Leo, el tamal de pollo es mejor ___ el de queso.',options:['por','como','que'],answer:'que',note:'Mejor que. Es la opinión de Leo.'},
+  {context:'Ana y Leo comen juntos.',phrase:'Leo dice «¡Gracias ___ los tamales!».',options:['que','por','como'],answer:'por',note:'Gracias por. Por ejemplo, «¡Gracias por la comida!».'}
+];
+function tamales(){
+  const shop=findSite(1),g=examples.tamales;
+  if(state.done){
+    review(tamalRounds.map(t=>t.phrase.replace('___',t.answer)),'¡Muy bien!');
+    return;
+  }
+  if(atPlace()!==shop){
+    promptFor('Antes de jugar',g.title,'Toca Tamales Lupita en el mapa.');
+    guideContent($('exercise'),g);
+    if(state.notice)feedback('Leo está en '+placeName(atPlace())+'.','Toca Tamales Lupita.',false);
+    mapChoice(w=>sendLeo(w,()=>{
+      state.notice=w!==shop;state.examplesRead=w===shop;commitTurn();
+    }),false);
+    return;
+  }
+  if(learnFirst())return;
+  const t=tamalRounds[state.index],last=state.index===tamalRounds.length-1;
+  sitePhoto(shop,'Tamales Lupita en la calle 112');
+  promptFor((state.index+1)+' de '+tamalRounds.length,state.hit?t.phrase.replace('___',t.answer):t.phrase,t.context);
+  if(state.hit){
+    feedback('¡Muy bien!',t.note);
+    if(last)classQuestion(shop);
+    next(last?'Terminar':'Siguiente',()=>{
+      if(last){finish();return}
+      state.index++;state.hit=false;commitTurn();
+    });return;
+  }
+  const options=el('div','options tamalOptions');
+  $('exercise').append(options);
+  for(const choice of t.options){
+    const b=button(options,choice,()=>{
+      if(choice===t.answer){state.hit=true;commitTurn();return}
+      recordError(state.index);b.disabled=true;b.classList.add('incorrect');
+      feedback('Otra vez.',t.note,false);
+    });
+  }
 }

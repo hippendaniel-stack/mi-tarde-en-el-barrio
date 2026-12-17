@@ -6,10 +6,10 @@ const games=[
    help:'Lee lo que dice Ana. Toca un lugar en el mapa. Leo va allí. ¿Necesitas ayuda? Toca «Otra frase».'},
   {id:'colores',title:'Los colores del barrio',subtitle:'Lleva a Leo a un lugar y describe su foto.',pic:4,render:stationActivity,
    help:'Toca los nombres del mapa. Elige el color de cada cosa. Fíjate en el género y el número. Para visitar Santa Cecilia, toca «Calle 106».'},
-  {id:'horas',title:'¡A tiempo!',subtitle:'Lleva a Leo a sus citas a la hora correcta.',pic:1,render:meet,
-   help:'Lee el mensaje y mira la hora. Toca un lugar para caminar o elige esperar. Cada acción dura cinco minutos. El reloj solo avanza cuando tú decides.'},
-  {id:'frases',title:'Leo, ve a…',subtitle:'Escribe una frase y Leo sigue tu instrucción.',pic:5,render:challenge,
-   help:'Lee lo que necesita Leo. Escribe «Ve a la…», «Ve al…» o «Ve a…» y el nombre de un lugar del mapa. Por ejemplo, «Ve al parque». Puedes escribir sin tildes.'}
+  {id:'horas',title:'¡A tiempo!',subtitle:'Toca el lugar y elige la hora.',pic:6,render:meet,
+   help:'Toca el lugar en el mapa. Después, elige la hora. Toca «Las horas» para ver los ejemplos.'},
+  {id:'tamales',title:'En Tamales Lupita',subtitle:'Ve con Leo y compara dos tamales.',pic:1,render:tamales,
+   help:'Toca Tamales Lupita en el mapa. Lee las frases y elige una opción. Toca «Ejemplos» para ver las palabras. Los tamaños son ejemplos para la clase.'}
 ];
 function next(label='Siguiente',fn){
   return button($('continue'),label,fn,'primary');

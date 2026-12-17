@@ -70,6 +70,7 @@ function openTour(w){
     const actions=el('div','realLinks');
     link(actions,'Ir con Leo',walkAddress(w));
     link(actions,'Practicar colores','colores/'+w.id);
+    if(w.pic===1)link(actions,'Comparar tamales','tamales');
     box.append(actions);
   }
   if(w.pic===8){
