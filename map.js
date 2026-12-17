@@ -28,8 +28,7 @@ const southPoints=[
   [-73.948258778164,40.792208982236],[-73.946773271439,40.791577712478]
 ].map(pair=>{const [x,y]=merc(pair);return [x+768,y-640]});
 southPoints[9]=southPoints[0].map((v,i)=>(v+southPoints[1][i])/2);
-const flowerWalk=[8,0,9,1,6,1,0,8];
-let walkNodes=flowerWalk,south=false;
+let south=false;
 let pos=pt[8],yaw=angle(pt[8],pt[0]),moving=false;
 let W=0,H=0,D=1,S=1,ox=0,oy=0,rotation=0,cosR=1,sinR=0;
 let aerial=true;
@@ -43,7 +42,7 @@ function screen([x,y]){
 }
 // El plano queda fijo durante cada paso. Se incluyen las cinco calles aun en pantallas estrechas.
 function framing(width,height){
-  const scale=Math.min((width-38)/397,(height-54)/394);
+  const scale=Math.min((width-38)/397,(height-54)/(south?413:394));
   const bias=10;
   const maxSpan=752*scale;
   let w=width,h=height;

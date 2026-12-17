@@ -1,13 +1,13 @@
 'use strict';
 const games=[
-  {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Elige uno de los nueve lugares y guía a Leo.',pic:8,render:directions,
-   help:'Elige un destino. Lee lo que dice Leo y busca las calles en el mapa. Leo siempre mira hacia arriba. Elige una indicación. Para ir a otro lugar, toca «Destinos».'},
+  {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Guía a Leo a un lugar o haz un recorrido de varias paradas.',pic:8,render:directions,
+   help:'Hay varios caminos. Elige una indicación y Leo camina hasta la próxima esquina o hasta su destino. Leo siempre mira hacia arriba. Puedes volver por la misma calle. Usa las tres calles y las dos avenidas del mapa. En «Varios lugares», visita las paradas en orden. Tú eliges el camino.'},
   {id:'lugares',title:'Los lugares del barrio',subtitle:'Une cada foto con el nombre del lugar.',pic:1,render:places,
-   help:'Toca una foto. Después, elige el nombre del lugar. Hay tres fotos en cada grupo.'},
+   moreHelp:'Elige una foto y una frase que describe lo que puedes hacer allí.',help:'Toca una foto. Después, elige el nombre del lugar. Hay tres fotos en cada grupo.'},
   {id:'colores',title:'¿De qué color es?',subtitle:'Busca los colores en las fotos y el video.',pic:4,render:colors,
-   help:'Mira la foto o el video. Elige un color para completar la frase.'},
-  {id:'compras',title:'En la tienda',subtitle:'Prepara cinco pedidos.',pic:6,render:shopping,
-   help:'Lee o escucha el pedido. Toca + para añadir y − para quitar. Al final, toca «Comprobar».'},
+   moreHelp:'Elige el color y la forma correcta del adjetivo. ¿Hay una cosa o varias?',help:'Mira la foto o el video. Elige un color para completar la frase.'},
+  {id:'compras',title:'En la tienda',subtitle:'Lee los pedidos y elige las cantidades.',pic:6,render:shopping,
+   moreHelp:'Lee todo el pedido. A veces ya hay productos en la cesta. Usa + y − para cambiar las cantidades.',help:'Lee el pedido. Toca + para añadir y − para quitar. Al final, toca «Comprobar».'},
   {id:'frases',title:'Ordena la frase',subtitle:'Pon las palabras en orden.',pic:5,render:sentences,
    help:'Toca las palabras en orden. Toca una palabra de tu frase para quitarla. Después, toca «Comprobar».'}
 ];
@@ -26,74 +26,160 @@ function afterRound(n,last='Terminar'){
   });
 }
 function solved(){state.solved=true;state.started=true;save()}
-// En cada cruce, solo se muestra el destino. La ruta se calcula a partir de las calles.
-const phrases={forward:'Sigue recto.',left:'Gira a la izquierda.',right:'Gira a la derecha.'};
-function bearingAt(step){
-  if(step===0&&walk?.face!=null)return angle(pt[walkNodes[0]],pt[walk.face]);
-  const n=step===0||(walkNodes===flowerWalk&&step===4)?step:step-1;
-  return angle(pt[walkNodes[n]],pt[walkNodes[n+1]]);
+// Los dos planos tienen seis cruces. El destino puede ser un cruce o un punto
+// dentro de una cuadra. Solo se para en cruces o al llegar al destino elegido.
+const phrases={forward:'Sigue recto.',left:'Gira a la izquierda.',right:'Gira a la derecha.',back:'Da media vuelta y sigue.'};
+const blocks=[[2,3],[1,0],[4,5],[2,1],[1,4],[3,0],[0,5]];
+const alongBlock={
+  6:[1,4],7:[2,3],8:[3,0],9:[1,0],10:[2,3],11:[2,3],12:[0,5],13:[2,3],14:[1,4]
+};
+function turnKey(from,to,heading){
+  const delta=shortAngle(angle(pt[from],pt[to])-heading);
+  if(Math.abs(delta)<Math.PI/4)return 'forward';
+  if(Math.abs(delta)>3*Math.PI/4)return 'back';
+  return delta>0?'right':'left';
 }
-function whichTurn(k){
-  const a=shortAngle(angle(pt[walkNodes[k]],pt[walkNodes[k+1]])-bearingAt(k));
-  return Math.abs(a)<Math.PI/4?'forward':a>0?'right':'left';
+function streetChoices(at,heading,goal){
+  const exits=alongBlock[at]||blocks.filter(edge=>edge.includes(at)).map(([a,b])=>a===at?b:a);
+  const options={};
+  for(const next of exits){
+    // En una misma cuadra, la entrada se alcanza desde cualquiera de sus extremos.
+    const entrance=alongBlock[goal];
+    const sameStreet=entrance&&entrance.includes(next)&&
+      (entrance.includes(at)||alongBlock[at]?.every(n=>entrance.includes(n)));
+    const beforeCorner=sameStreet&&distance(pt[goal],pt[next])<distance(pt[at],pt[next]);
+    const end=beforeCorner?goal:next;
+    options[turnKey(at,end,heading)]=end;
+  }
+  return options;
+}
+function headingAt(w,s,i){
+  const here=s.path[i];
+  if(i===0)return angle(pt[here],pt[w.face]);
+  // Al salir de la floristería Leo mira hacia la calle por la que llegó.
+  if(s.returnAt===i)return angle(pt[here],pt[s.path[i-1]]);
+  return angle(pt[s.path[i-1]],pt[here]);
+}
+function routeGoal(w,s){return s.returnAt!=null?w.start:currentStop(w,s).goal}
+function turnsTaken(w,s){
+  return s.path.slice(1).map((to,i)=>turnKey(s.path[i],to,headingAt(w,s,i)));
+}
+// Solo para recuperar las partidas guardadas con la versión anterior.
+function resumeWalk(w,s){
+  if(s.path)return;
+  if(w.stops){
+    s.stage=0;s.path=[w.start];s.stamps=s.stamps||[];return;
+  }
+  const original={mural:[2,1,0],ferreteria:[4,1,2,10],tamales:[0,3,7],salon:[9,1,2,11],
+    pescaderia:[2,1,0,12],iglesia:[5,0,3,13],bodega:[3,0,1,14],
+    floristeria:[8,0,9,1,6,1,0,8],'santa-cecilia':[2,1,9]};
+  const prior=original[w.id];
+  s.path=prior.slice(0,(s.done?prior.length-1:s.index||0)+1);
+  if(w.pic===6&&(s.back||s.index>4||s.done))s.returnAt=4;
+  if(w.pic===6&&s.index>=4)s.visited=true;
+  const used=turnsTaken(w,s);
+  s.misses=[...new Set((s.misses||[]).map(i=>used[i]).filter(Boolean))];
+  delete s.options;delete s.back;delete s.index;
+}
+function takeStreet(w,s,key){
+  if(s.done||s.atStop)return false;
+  const i=s.path.length-1,here=s.path[i],goal=routeGoal(w,s);
+  const end=streetChoices(here,headingAt(w,s,i),goal)[key];
+  if(end==null)return false;
+  s.path.push(end);s.started=true;
+  if(end===goal){
+    s.visited=true;
+    if(w.stops){
+      s.atStop=true;
+      const id=w.stops[s.stage];
+      if(!s.stamps.includes(id))s.stamps.push(id);
+      s.done=s.stage===w.stops.length-1;
+    }else s.done=w.pic!==6||s.returnAt!=null;
+  }
+  return true;
+}
+function routeReview(title){
+  const keys=[...new Set([...turnsTaken(walk,state),...state.misses])];
+  review(keys.map(key=>phrases[key]),title,state.misses.map(key=>keys.indexOf(key)));
+  const dest=$('continue').firstChild;
+  dest.textContent=walk.stops?'Otro recorrido':'Otro destino';dest.href='#'+menuFor(walk);
 }
 function directions(){
   if(!walk){destinationList();return}
-  setArea(!!walk.south);walkNodes=walk.nodes;
-  const requests=walk.prompts,length=requests.length,isFlower=walk.pic===6;
-  const i=state.index,atShop=isFlower&&i===4&&!state.back;
-  pos=pt[walkNodes[i]];yaw=atShop?angle(pt[1],pt[6]):bearingAt(i);
-  moving=false;
-  if(state.done||i===length){
-    if(!state.done){state.done=true;save()}
+  setArea(!!walk.south);
+  resumeWalk(walk,state);
+  const i=state.path.length-1,here=state.path[i],isFlower=walk.pic===6,returning=state.returnAt!=null;
+  pos=pt[here];yaw=headingAt(walk,state,i);moving=false;
+  if(walk.stops&&state.atStop){stopCard(currentStop(walk,state));return}
+  if(state.done){
     if(!isFlower){stopCard(walk);return}
-    const extra=state.misses.map(k=>Object.keys(phrases).indexOf(whichTurn(k)));
-    review(Object.values(phrases),'¡Gracias por la flor!',extra);
-    $('continue').firstChild.textContent='Otro destino';$('continue').firstChild.href='#direcciones';
+    routeReview('¡Gracias por la flor!');
     button($('tools'),'Ver la floristería',()=>openTour(walk),'link');return;
   }
-  if(atShop){
+  if(isFlower&&!returning&&here===walk.goal){
     stopCard(walk,true);
     const back=next('Volver con Ana',()=>{
       if(moving)return;
-      back.disabled=true;state.back=true;save();
-      travel(pos,bearingAt(4),0,renderGame);
+      back.disabled=true;state.returnAt=i;save();
+      travel(pos,headingAt(walk,state,i),0,renderGame);
     });
     return;
   }
-  const answer=whichTurn(i);
-  promptFor((isFlower&&i>=4?'De vuelta con Ana':walk.title)+' · '+(i+1)+' de '+length,'¿Por dónde voy?',requests[i]);
+  const goalText=returning?'Ana está en la Tercera Avenida, entre las calles 111 y 112.':currentStop(walk,state).request;
+  const leg=walk.stops?'Parada '+(state.stage+1)+' de '+walk.stops.length:returning?'De vuelta con Ana':walk.title;
+  promptFor(leg+' · Paso '+(i+1),'¿Por dónde voy?',goalText);
   const choices=el('div','options');$('exercise').append(choices);
-  if(!state.options||state.options.step!==i){
-    state.options={step:i,items:mix(Object.keys(phrases))};save();
-  }
-  for(const key of state.options.items){
+  // Las opciones no indican qué calles están abiertas ni cuál es la ruta más corta.
+  if(!state.commands){state.commands=mix(Object.keys(phrases));save()}
+  for(const key of state.commands){
     const b=button(choices,phrases[key],()=>{
       if(moving)return;
-      if(key!==answer){
-        recordError(i);
-        feedback('Por ahí no.','Lee el destino y vuelve a intentarlo.',false);
+      if(!takeStreet(walk,state,key)){
+        recordError(key);
+        feedback(alongBlock[here]?'Aquí no hay un cruce.':'Por ahí salimos del mapa.','Elige otra indicación.',false);
         return;
       }
-      for(const o of choices.children)o.disabled=true;
-      b.classList.add('correct');feedback('¡Bien! '+phrases[key]);
-      clearTools();listen($('tools'),phrases[key],'Repetir');
-      state.started=true;state.index++;state.done=state.index===length;save();
-      const end=pt[walkNodes[i+1]];
-      travel(end,angle(pos,end),Math.max(1100,Math.min(2000,distance(pos,end)*7)),renderGame);
+      for(const option of choices.children)option.disabled=true;
+      b.classList.add('correct');
+      feedback(phrases[key]);clearTools();
+      save();
+      const end=pt[state.path[i+1]];
+      travel(end,angle(pos,end),Math.max(1000,Math.min(2100,distance(pos,end)*7)),renderGame);
     });
   }
-  listen($('tools'),requests[i]);
+  if(i>0&&state.path.indexOf(here)<i&&i!==state.returnAt){
+    const status=$('feedback');
+    status.className='note';lines(status,'Ya pasamos por aquí.');
+  }
+
+  if(walk.stops)button($('tools'),'Mis paradas',()=>{
+    const panel=modal(walk.title),list=el('ol','stops');
+    for(const [j,id] of walk.stops.entries()){
+      const li=el('li','',placeById(id).title);
+      if(j===state.stage)li.setAttribute('aria-current','step');
+      if(j<state.stage)li.append(el('span','note','Visitado'));
+      list.append(li);
+    }
+    panel.append(list);
+    button(panel,'Volver al paseo',()=>$('dialog').close(),'primary');
+  },'link');
 }
 
-const placeGroups=[
+const starterPlaces=[
   [[6,'la floristería','flores','En la floristería venden flores.'],[1,'el restaurante','tamales','En el restaurante sirven tamales.'],[4,'la iglesia','una cruz','La iglesia tiene una cruz.']],
   [[3,'la pescadería','pescado','En la pescadería venden pescado.'],[2,'el salón de belleza','un salón','En el salón de belleza cortan el pelo.'],[5,'la bodega','comida','En la bodega venden comida.']]
 ];
+const extendedPlaces=[
+  [[5,'la bodega','una tienda','Compro pan y agua.'],[4,'la iglesia','una cruz','Veo una cruz sobre una puerta roja.'],[2,'el salón de belleza','un salón','Me corto el pelo.']],
+  [[0,'la ferretería','herramientas','Necesito un martillo.'],[7,'Santa Cecilia','una iglesia de ladrillo','Visito una iglesia de ladrillo rojo.'],[8,'el mural','una pintura','Veo arte en la pared de la calle.']],
+  [[3,'la pescadería','pescado','Busco pescado fresco.'],[1,'el restaurante','tamales','Pido dos tamales.'],[6,'la floristería','flores','Quiero un ramo de flores.']]
+];
 function places(){
-  if(state.done){review(placeGroups.flat().map(x=>x[3]),'¡Seis lugares!',state.misses.map(k=>Number(k[0])*3+Number(k[2])));return}
+  const placeGroups=extraPractice?extendedPlaces:starterPlaces;
+  const groups=placeGroups.length;
+  if(state.done){review(placeGroups.flat().map(x=>extraPractice?x[1][0].toUpperCase()+x[1].slice(1)+'. '+x[3]:x[3]),extraPractice?'¡Nueve lugares!':'¡Seis lugares!',state.misses.map(k=>Number(k[0])*3+Number(k[2])));return}
   const group=placeGroups[state.index],matches=state.pairs||[];
-  promptFor('Grupo '+(state.index+1)+' de 2 · '+matches.length+' de 3 parejas','¿Qué lugar es?','Elige una foto y después su nombre.');
+  promptFor('Grupo '+(state.index+1)+' de '+groups+' · '+matches.length+' de 3 parejas',extraPractice?'¿Qué hago aquí?':'¿Qué lugar es?',extraPractice?'Une cada foto con una frase.':'Elige una foto y después su nombre.');
   const photos=el('div','photos'),choices=el('div','options');
   $('scene').append(photos);$('exercise').append(choices);
   if(!state.order?.length){state.order=mix([0,1,2]);if(state.order.join('')==='012')state.order=[1,2,0];save()}
@@ -110,50 +196,61 @@ function places(){
   });
   state.order.forEach(j=>{
     const [,name,,sentence]=group[j];
-    const b=button(choices,name,()=>{
+    const b=button(choices,extraPractice?sentence:name,()=>{
       if(selected===-1){feedback('Primero, elige una foto.','',false);return}
       if(selected!==j){
         recordError(state.index+'-'+selected);
-        feedback('Esa foto no corresponde a «'+name+'».','Inténtalo otra vez.',false);
+        feedback('Esa foto no corresponde.','Inténtalo otra vez.',false);
         b.disabled=true;return;
       }
       matches.push(j);state.pairs=matches;state.started=true;save();
       b.classList.add('correct');b.disabled=true;
       const choice=photos.children[j];choice.classList.add('matched');choice.setAttribute('aria-pressed','false');choice.disabled=true;choice.lastChild.textContent=name;
-      $('progress').textContent='Grupo '+(state.index+1)+' de 2 · '+matches.length+' de 3 parejas';
+      $('progress').textContent='Grupo '+(state.index+1)+' de '+groups+' · '+matches.length+' de 3 parejas';
       selected=-1;clearTools();
       for(const o of choices.children)o.disabled=o.classList.contains('correct');
-      feedback('¡Bien! '+sentence);
-      listen($('tools'),sentence);
+      feedback(extraPractice?name[0].toUpperCase()+name.slice(1)+'. '+sentence:'¡Bien! '+sentence);
+
       if(matches.length===3)completeSet();
     });
     if(matches.includes(j)){b.classList.add('correct');b.disabled=true}
   });
   function completeSet(){
-    next(state.index===0?'Siguiente grupo':'Terminar',()=>{
-      if(state.index===1){finish();return}
+    next(state.index+1<groups?'Siguiente grupo':'Terminar',()=>{
+      if(state.index+1===groups){finish();return}
       state.pairs=[];state.order=[];state.index++;save();renderGame();
     });
   }
   if(matches.length===3)completeSet();
 }
 
-
-const colorTasks=[
+const starterColors=[
   [8,'La bicicleta','azul',['roja','azul','verde']],
   [4,'La puerta','roja',['roja','amarilla','blanca']],
   [6,'Las hojas','verdes',['blancas','negras','verdes']],
   [7,'El poste de luz','negro',['amarillo','negro','azul']],
   [3,'Las letras grandes','azules',['azules','rojas','negras']]
 ];
+const extendedColors=[
+  [1,'El toldo','rojo',['roja','rojo','azul','rojos']],
+  [8,'La pared','rosa',['negra','verdes','rosa','azules']],
+  [4,'La verja','negra',['negra','negro','blanca','negras']],
+  [6,'Las hojas','verdes',['verde','amarillas','blancas','verdes']],
+  [0,'El fondo del letrero','azul',['azules','azul','rojo','rojas']],
+  [3,'Las letras grandes','azules',['negras','azul','azules','verde']],
+  [4,'La puerta','roja',['rojas','rojo','azul','roja']],
+  [7,'El poste de luz','negro',['negro','negra','negros','verde']]
+];
+const isPlural=obj=>/^(Las|Los) /.test(obj);
 function colorLine([,obj,word]){
-  return obj+(obj.startsWith('Las ')?' son ':' es ')+word+'.';
+  return obj+(isPlural(obj)?' son ':' es ')+word+'.';
 }
 function colors(){
+  const colorTasks=extraPractice?extendedColors:starterColors;
   if(state.done){review(colorTasks.map(colorLine),'¡Qué colores!');return}
   const i=state.index,task=colorTasks[i],[pic,obj,word,options]=task;
   const sentence=colorLine(task);
-  const plural=obj.startsWith('Las ');
+  const plural=isPlural(obj);
   const q='¿De qué color '+(plural?'son ':'es ')+obj.toLowerCase()+'?';
   promptFor('Color '+(i+1)+' de '+colorTasks.length,q,obj+(plural?' son…':' es…'));
   showPhoto(pic,obj);
@@ -162,33 +259,44 @@ function colors(){
     const b=button(choices,answer,()=>{
       if(answer!==word){
         recordError(i);b.classList.add('incorrect');b.disabled=true;
-        feedback(obj+(plural?' no son ':' no es ')+answer+'.','Prueba otra vez.',false);return;
+        feedback(extraPractice?'Revisa el color y la forma del adjetivo.':obj+(plural?' no son ':' no es ')+answer+'.','Prueba otra vez.',false);return;
       }
       solved();reveal();
     });
   }
   function reveal(){
     for(const b of choices.children){b.classList.toggle('correct',b.textContent===word);b.disabled=true}
-    clearTools();feedback(sentence);
-    listen($('tools'),sentence);afterRound(colorTasks.length);
+    clearTools();feedback(sentence);afterRound(colorTasks.length);
+
   }
   if(state.solved)reveal();
-  else listen($('tools'),q);
+
 }
 const items=['Tamales','Flores','Botellas de agua'];
 
-const orders=[
+const starterOrders=[
   ['Dos tamales, por favor.',[2,0,0]],
   ['Quiero tres flores.',[0,3,0]],
   ['Una botella de agua y un tamal, por favor.',[1,0,1]],
   ['Quiero cuatro flores y dos botellas de agua.',[0,4,2]],
   ['Cinco tamales y tres botellas de agua, por favor.',[5,0,3]]
 ];
+const extendedOrders=[
+  ['Ana quiere dos tamales y yo quiero uno. También queremos dos botellas de agua.',[3,0,2]],
+  ['Quiero dos flores y un tamal. No quiero agua.',[1,2,0],[0,4,1]],
+  ['Somos tres. Un tamal y una botella de agua para cada persona, por favor.',[3,0,3]],
+  ['Quiero una flor para Ana y tres para mi madre. También quiero dos tamales.',[2,4,0]],
+  ['No quiero tamales. Solo quiero cinco botellas de agua y una flor.',[0,1,5],[3,2,1]],
+  ['Dos tamales para mí y dos para Leo. Una botella de agua para cada uno.',[4,0,2]],
+  ['Quiero media docena de flores, tres tamales y una botella de agua.',[3,6,1],[2,3,2]],
+  ['Somos dos. Cada persona quiere un tamal, dos flores y una botella de agua.',[2,4,2],[4,2,3]]
+];
 function shopping(){
+  const orders=extraPractice?extendedOrders:starterOrders;
   if(state.done){review(orders.map(r=>r[0]),'¡Todos los pedidos listos!');return}
-  const [es,quantities]=orders[state.index];
-  promptFor('Pedido '+(state.index+1)+' de '+orders.length,'«'+es+'»','Prepara el pedido con + y −.');
-  if(!state.cart?.length)state.cart=[0,0,0];
+  const [es,quantities,initial]=orders[state.index];
+  promptFor('Pedido '+(state.index+1)+' de '+orders.length,'«'+es+'»',extraPractice?'Revisa la cesta y completa el pedido.':'Prepara el pedido con + y −.');
+  if(!state.cart?.length)state.cart=initial?initial.slice():[0,0,0];
   const rows=[];
   items.forEach((name,i)=>{
     const row=el('div','quantity'),label=el('span','',name);
@@ -219,13 +327,13 @@ function shopping(){
   }
   function reveal(){
     rows.forEach(fn=>fn());clearTools();$('continue').replaceChildren();
-    feedback('¡Exacto! '+es);listen($('tools'),es);afterRound(orders.length);
+    feedback('¡Exacto! '+es);afterRound(orders.length);
   }
   if(state.solved)reveal();
-  else{next('Comprobar',check);listen($('tools'),es)}
+  else next('Comprobar',check);
 }
 
-const builds=[
+const starterBuilds=[
   ['la','bicicleta','es','azul'],
   ['quiero','una','flor','roja'],
   ['dos','tamales','por','favor'],
@@ -233,17 +341,44 @@ const builds=[
   ['gira','a','la','derecha'],
   ['gira','a','la','izquierda']
 ];
+const extendedBuilds=[
+  ['quiero','dos','botellas','de','agua','por','favor'],
+  ['la','bodega','está','en','la','avenida','Lexington'],
+  ['las','hojas','de','la','planta','son','verdes'],
+  ['gira','a','la','izquierda','en','la','esquina'],
+  ['hay','una','bicicleta','azul','en','el','mural'],
+  ['la','puerta','de','la','iglesia','es','roja'],
+  ['sigue','recto','hasta','la','calle','112'],
+  ['quiero','una','flor','roja','para','Ana'],
+  ['el','salón','está','cerca','de','la','avenida','Lexington'],
+  ['la','pescadería','está','entre','las','calles','110','y','111']
+];
+const otherOrders={
+  'dos tamales por favor':['por favor dos tamales'],
+  'quiero dos botellas de agua por favor':['por favor quiero dos botellas de agua'],
+  'la bodega está en la avenida Lexington':['en la avenida Lexington está la bodega'],
+  'gira a la izquierda en la esquina':['en la esquina gira a la izquierda'],
+  'hay una bicicleta azul en el mural':['en el mural hay una bicicleta azul'],
+  'quiero una flor roja para Ana':['para Ana quiero una flor roja'],
+  'el salón está cerca de la avenida Lexington':['cerca de la avenida Lexington está el salón'],
+  'la pescadería está entre las calles 110 y 111':['la pescadería está entre las calles 111 y 110','entre las calles 110 y 111 está la pescadería','entre las calles 111 y 110 está la pescadería']
+};
+function validPhrase(words,selected){
+  const goal=words.join(' '),text=selected.map(n=>words[n]).join(' ');
+  return text===goal||!!otherOrders[goal]?.includes(text);
+}
 function lineFor(words){
-  const text=words.join(' ').replace(' por favor',', por favor');
+  const text=words.join(' ').replace(' por favor',', por favor').replace(/^por favor /,'por favor, ');
   return text.charAt(0).toUpperCase()+text.slice(1)+'.';
 }
 function sentences(){
-  if(state.done){review(builds.map(lineFor),'¡Seis frases completas!');return}
+  const builds=extraPractice?extendedBuilds:starterBuilds;
+  if(state.done){review(builds.map((w,i)=>state.answers?.[i]||lineFor(w)),extraPractice?'¡Diez frases completas!':'¡Seis frases completas!');return}
   const i=state.index,words=builds[i],sentence=lineFor(words);
   promptFor('Frase '+(i+1)+' de '+builds.length,'Ordena las palabras.');
   if(!state.order?.length){
     state.order=mix(words.map((w,j)=>j));
-    if(state.order.every((x,j)=>x===j))state.order.push(state.order.shift());
+    if(validPhrase(words,state.order))state.order=words.map((_,i)=>words.length-i-1);
     state.selected=[];save();
   }
   const chosen=el('div','chosen'),bank=el('div','bank');
@@ -263,19 +398,19 @@ function sentences(){
       const b=button(bank,words[id],()=>select(id));b.disabled=state.selected.includes(id);
     }
     const check=next('Comprobar',()=>{
-      const bad=state.selected.findIndex((x,j)=>x!==j);
-      if(bad!==-1){
+      if(!validPhrase(words,state.selected)){
         recordError(i);
         state.selected=[];save();draw();
         feedback('Revisa el orden de las palabras.','Vuelve a formar la frase.',false);return;
       }
+      state.answers??={};state.answers[i]=lineFor(state.selected.map(id=>words[id]));
       solved();reveal();
     });
     check.disabled=state.selected.length!==words.length;
   }
   function reveal(){
     $('exercise').replaceChildren();$('continue').replaceChildren();clearTools();
-    feedback(sentence);listen($('tools'),sentence);afterRound(builds.length);
+    feedback(state.answers?.[i]||sentence);afterRound(builds.length);
   }
   if(state.solved)reveal();
   else draw();

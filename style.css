@@ -62,10 +62,8 @@ button.correct{background:#e5f4eb;border-color:#468759;color:#165d31}
 #feedback .phrase>span:first-child{font-weight:bold}
 #tools,#continue{display:flex;gap:18px;align-items:center;margin-top:15px;flex-wrap:wrap}
 #continue>*{flex:1 1 auto}
-#spoken{margin-top:9px}
 #tools{gap:22px;border-top:1px solid var(--line);padding-top:10px}
 .reviewRow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 0}
-.reviewRow .listen{width:42px;flex:none}
 .reviewRow:first-child{border-top:1px solid var(--line)}
 .flower{display:block;max-width:150px;width:50%;height:140px;object-fit:cover}
 .photos{width:100%;display:grid;grid-template-columns:repeat(3, minmax(0,1fr));gap:12px;padding:20px}
@@ -224,4 +222,24 @@ button.albumLink{min-height:35px;font-size:.97rem}
   .tourControls button{padding:8px 10px}
   #destinations{font-size:.88rem}
   .direcciones #progress{font-size:.84rem}
+}
+.walkTabs{display:flex;gap:22px;border-bottom:1px solid var(--line)}
+.walkTabs a{padding:6px 1px 9px;text-decoration:none}
+.walkTabs a[aria-current]{font-weight:bold;color:var(--ink);border-bottom:2px solid var(--ink)}
+.walkTabs a:hover{text-decoration:underline}
+.routeEntry{display:block;padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.routeEntry:hover{background:#f5f8fb}
+.routeHeader{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.routeHeader strong{font-size:1.08rem}
+.routeHeader>span{font-size:.94rem;flex-shrink:0}
+.routeNames{display:block;color:var(--muted);font-size:.96rem;margin:5px 0}
+.stops{padding-left:1.6em}
+.stops li{margin-bottom:.65em}
+.stops li[aria-current]{font-weight:bold}
+.stops .note{display:inline;margin-left:10px;font-size:.88rem}
+.direcciones #tools{row-gap:4px;column-gap:14px}
+.direcciones #tools .link{font-size:.95rem}
+@media(max-height:820px) and (max-width:760px){
+ .direcciones .options{grid-template-columns:1fr 1fr}
+ .direcciones .options button{min-height:54px;padding:9px;font-size:.96rem}
 }
