@@ -15,10 +15,40 @@ pt.push(project(merc([-73.9442667,40.7950167]),pt[4],pt[1]), project(merc([-73.9
 const angle=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0]);
 const distance=(p,q)=>Math.hypot(q[1]-p[1],q[0]-p[0]);
 const base=$('map'),overlay=$('people'),map=base.getContext('2d'),people=overlay.getContext('2d');
-let W=0,H=0,D=1,S=1,ox,oy,aerial=false,tiles=[],mapReady=false;
-function screen([x,y]){return [ox+x*S,oy+y*S]}
-function atPoint(el,[x,y]){el.style.left=x+'px';el.style.top=y+'px'}
+// La cámara usa el rumbo de Leo. El eje vertical de la pantalla siempre apunta al frente.
+const between=(i,j,k)=>pt[i].map((a,n)=>a+(pt[j][n]-a)*k);
+pt.push(between(0,3,.64),between(0,1,.5));
+const walkNodes=[8,0,9,1,6,1,0,8];
+let pos=pt[8],yaw=angle(pt[8],pt[0]),moving=false;
+let W=0,H=0,D=1,S=1,ox=0,oy=0,rotation=0,cosR=1,sinR=0;
+let aerial=false,tiles=[],mapReady=false,mosaic;
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+const noMotion=()=>reduced.matches||!!state?.still;
+const shortAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const clamp=(v,low,high)=>Math.min(high,Math.max(low,v));
+function screen([x,y]){
+  return [ox+S*(x*cosR-y*sinR),oy+S*(x*sinR+y*cosR)];
+}
+// El plano queda fijo durante cada paso. Se incluyen las cinco calles aun en pantallas estrechas.
+function framing(width,height){
+  const scale=Math.min((width-42)/365,(height-62)/365);
+  const bias=10;
+  const maxSpan=752*scale;
+  let w=width,h=height;
+  if(width>height){
+    w=Math.min(width,Math.floor((maxSpan-.5*(height+2*bias))/.88));
+  }else{
+    h=Math.min(height,Math.floor((maxSpan-.5*width)/.88-2*bias));
+  }
+  return [w,h,scale];
+}
+function camera(){
+  rotation=-Math.PI/2-yaw;
+  cosR=Math.cos(rotation);sinR=Math.sin(rotation);
+  const [cx,cy]=pt[9];
+  ox=W/2-S*(cx*cosR-cy*sinR);
+  oy=H/2+10-S*(cx*sinR+cy*cosR);
+}
 function drawCity(c){
   c.fillStyle='#e0e6de';c.fillRect(-4000,-4000,8000,8000);
   c.save();c.translate(...pt[2]);c.rotate(.506);
@@ -37,41 +67,109 @@ function drawCity(c){
   }
   c.restore();
 }
-function label(a,b,f,txt,offset=0){
-  const p=pt[a],q=pt[b],x=p[0]+(q[0]-p[0])*f,y=p[1]+(q[1]-p[1])*f;
-  if(screen([x,y])[1]>H-32||screen([x,y])[1]<15)return;
-  let dir=angle(p,q);if(Math.abs(dir)>Math.PI/2)dir+=Math.PI;
-  map.save();map.translate(...screen([x,y]));map.rotate(dir);map.textAlign='center';map.textBaseline='middle';
-  map.font='600 '+Math.max(12,Math.min(16,11*S))+'px Arial, sans-serif';
-  map.lineWidth=3.6;map.lineJoin='round';map.strokeStyle=aerial?'#111b':'#fff';map.strokeText(txt,0,offset);
-  map.fillStyle=aerial?'#fff':'#4b5757';map.fillText(txt,0,offset);map.restore();
+// Rótulos neutros. Se evita escribir encima de Leo o de la flecha.
+function label(a,b,text){
+  const p=screen(pt[a]),q=screen(pt[b]),player=screen(pos);
+  let dir=angle(p,q);
+  if(dir>Math.PI/2+.025)dir-=Math.PI;
+  if(dir<-Math.PI/2+.025)dir+=Math.PI;
+  if(Math.abs(Math.abs(dir)-Math.PI/2)<.025&&dir>0)dir-=Math.PI;
+  const u=Math.cos(dir),v=Math.sin(dir),vertical=Math.abs(v)>.7;
+  const mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  const dim=vertical?H:W,across=vertical?W:H;
+  const center=vertical?mid[1]:mid[0],side=vertical?mid[0]:mid[1];
+  if(side<8||side>across-8)return;
+  const size=clamp(Math.min(W,H)/22,10.5,17);
+  map.save();map.font='600 '+size+'px Arial, sans-serif';
+  const half=map.measureText(text).width/2;
+  let x=clamp(center,half+6,dim-half-6);
+  const near=vertical?player[0]:player[1],along=vertical?player[1]:player[0];
+  if(!vertical&&H<300&&Math.abs(side-near)>55&&Math.abs(center-along)<26){
+    x=clamp(center+half+13,half+6,dim-half-6);
+  }
+  if(Math.abs(side-near)<32){
+    const pad=clamp(S*.84,.78,1.15);
+    const lo=along-(vertical?46:28)*pad-half,hi=along+28*pad+half;
+    if(x>lo&&x<hi){
+      x=lo>half+5&&(hi>dim-half-5||x-lo<hi-x)?lo:hi;
+      if(x<half+4||x>dim-half-4){map.restore();return}
+    }
+  }
+  const shift=(x-center)/(vertical?v:u);
+  map.translate(mid[0]+u*shift,mid[1]+v*shift);map.rotate(dir);
+  map.textAlign='center';map.textBaseline='middle';map.lineWidth=3.6;map.lineJoin='round';
+  map.strokeStyle=aerial?'#111e':'#fff';map.strokeText(text,0,0);
+  map.fillStyle=aerial?'#fff':'#354445';map.fillText(text,0,0);map.restore();
 }
-function paint(){
+function paint(t=0){
   if(!W||!H)return;
-  const c=map;c.setTransform(D,0,0,D,0,0);c.save();c.translate(ox,oy);c.scale(S,S);
-  if(aerial&&mapReady){
-    c.fillStyle="#d6dcd7";c.fillRect(-5000,-5000,10000,10000);
-    for(let [tile,x,y] of tiles)c.drawImage(tile,x*128,y*128,128.35,128.35);
-    c.fillStyle="rgba(252,250,239,.13)";c.fillRect(-4000,-4000,8000,8000);
-  }else drawCity(c);
+  camera();
+  const c=map;
+  c.setTransform(D,0,0,D,0,0);c.save();
+  c.translate(ox,oy);c.rotate(rotation);c.scale(S,S);
+  if(aerial&&mapReady)c.drawImage(mosaic,-512,-256,1152,896);
+  else drawCity(c);
   c.restore();
-  label(0,1,.49,'E 111 St',-18);label(2,3,.64,'E 112 St');if(S>.8)label(4,5,.5,'E 110 St');
-  if(S>.92){label(1,2,.48,'Lexington Ave');label(0,3,.28,'Third Ave',19)}
-  else if(S>.5){label(1,2,.48,'Lexington')}
+  {
+    label(0,1,'Calle 111');label(2,3,'Calle 112');label(4,5,'Calle 110');
+    label(4,2,Math.min(W,H)<350?'Lexington':'Av. Lexington');
+    label(5,3,Math.min(W,H)<350?'3.ª Avenida':'Tercera Avenida');
+  }
+  drawPeople(t);
 }
 function fit(){
-  W=base.clientWidth;H=base.clientHeight;if(!W||!H)return;
+  const world=$('world'),width=world.clientWidth,height=world.clientHeight-40;
+  if(!width||height<1)return;
+  [W,H,S]=framing(width,height);
   D=Math.min(window.devicePixelRatio||1,2);
-  for(const cv of [base,overlay]){cv.width=Math.round(W*D);cv.height=Math.round(H*D)}
-  const small=W<550||H<440;
-
-  S=Math.max(.2,Math.min((W-(small?108:165))/414,(H-(small?138:200))/178));
-  ox=W/2-61*S;oy=(H-20)/2-254*S;
-  paint();positionMarkers();drawPeople();
+  for(const cv of [base,overlay]){
+    cv.style.width=W+'px';cv.style.height=H+'px';
+    cv.style.left=Math.floor((width-W)/2)+'px';cv.style.top=Math.floor((height-H)/2)+'px';
+    const w=Math.round(W*D),h=Math.round(H*D);
+    if(cv.width!==w)cv.width=w;
+    if(cv.height!==h)cv.height=h;
+  }
+  paint();
+}
+let turning=false;
+function clearTransition(){
+  $('oldMap')?.remove();turning=false;
+}
+function travel(end,heading,walkTime,done){
+  const start=pos;
+  // Fundido entre dos vistas fijas. Nunca se animan ángulos ni niveles de zoom.
+  const turnTime=!noMotion()&&Math.abs(shortAngle(heading-yaw))>.03?320:0;
+  if(turnTime){
+    const previous=document.createElement('canvas');
+    previous.id='oldMap';previous.setAttribute('aria-hidden','true');
+    previous.width=base.width;previous.height=base.height;
+    previous.style.cssText=base.style.cssText;
+    previous.getContext('2d').drawImage(base,0,0);
+    overlay.before(previous);
+  }
+  const ease=x=>x*x*(3-2*x);
+  moving=true;turning=turnTime>0;
+  yaw=heading;paint();
+  const begin=performance.now();
+  const advance=t=>{
+    if(active!=='direcciones'||!moving)return;
+    const elapsed=noMotion()?turnTime+walkTime:Math.max(0,t-begin);
+    if(elapsed<turnTime){
+      const prev=$('oldMap');
+      if(prev)prev.style.opacity=1-ease(elapsed/turnTime);
+      frameId=requestAnimationFrame(advance);return;
+    }
+    if(turning)clearTransition();
+    const ratio=walkTime?ease(clamp((elapsed-turnTime)/walkTime,0,1)):1;
+    pos=start.map((v,j)=>v+(end[j]-v)*ratio);
+    if(ratio<1){drawPeople(t);frameId=requestAnimationFrame(advance);return}
+    moving=false;done();
+  };
+  frameId=requestAnimationFrame(advance);
 }
 function setLayer(){
   $('layerName').textContent=aerial?'Ver plano':'Vista aérea';
-  $('credit').textContent=aerial?'© City of New York · CC BY 4.0':'Calles · NYC OTI';
+  $('credit').textContent=aerial?'© Nueva York · CC BY 4.0':'Calles · NYC OTI';
   fit();
 }
 async function toggleMap(){
@@ -80,7 +178,16 @@ async function toggleMap(){
     for(let x=-4;x<=4;x++)for(let y=-2;y<=4;y++){
       let im=new Image();im.src='aerial/'+x+'_'+y+'.jpg';tiles.push([im,x,y]);
     }
-    try{await Promise.all(tiles.map(([im])=>im.decode()));mapReady=true}
+    try{
+      await Promise.all(tiles.map(([im])=>im.decode()));
+      // Unir las teselas una sola vez para que no haya huecos al girar el mapa.
+      mosaic=document.createElement('canvas');
+      mosaic.width=9*256;mosaic.height=7*256;
+      const ctx=mosaic.getContext('2d');
+      for(const [tile,x,y] of tiles)ctx.drawImage(tile,(x+4)*256,(y+2)*256,256,256);
+      ctx.fillStyle='rgba(252,250,239,.1)';ctx.fillRect(0,0,mosaic.width,mosaic.height);
+      tiles=[];mapReady=true;
+    }
     catch{$('layerName').textContent='Volver a intentar';return}
     finally{$('layer').disabled=false}
   }
@@ -88,22 +195,10 @@ async function toggleMap(){
 }
 $('layer').onclick=toggleMap;
 
-// The short walk starts on Third Avenue, just north of E 111th Street.
-const between=(i,j,k)=>pt[i].map((a,n)=>a+(pt[j][n]-a)*k);
-pt.push(between(0,3,.64),between(0,1,.5));
-const walkNodes=[8,0,9,1,6,1,0,8];
-let pos=pt[8],yaw=angle(pt[8],pt[0]),moving=false,walkingStep=0,coat=0;
-const coats=['#208979'];
-function positionMarkers(){
-  for(const [id,n,d] of [['ana',8,-1],['shop',6,1]]){
-    const b=$(id),[x,y]=screen(pt[n]),pad=b.offsetWidth/2+6;
-    atPoint(b,[Math.min(W-pad,Math.max(pad,x)),Math.max(24,Math.min(H-40,y+d*(W<560||H<440?56:74)))]);
-  }
-}
 function drawPeople(t=0){
   if(!W||!H)return;
   const c=people;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
-  const points=pt.map(screen);
+
   const ink='#273b36';
   function circle(x,y,r,color,stroke='',width=2){
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();
@@ -114,40 +209,21 @@ function drawPeople(t=0){
   c.lineJoin='round';c.lineCap='round';
   const p=screen(pos);
 
-  const end=walkingStep<4?4:7;
-  const finishPoint=points[walkNodes[end]];
-  if(walkingStep<7){
-    const target=points[walkNodes[walkingStep+1]];
-    const future=walkNodes.slice(walkingStep+1,end+1).map(n=>points[n]);
-    const path=(pts,color,width,dash=[])=>{
-      c.beginPath();c.moveTo(...pts[0]);for(const q of pts.slice(1))c.lineTo(...q);
-      c.setLineDash(dash);c.lineWidth=width;c.strokeStyle=color;c.stroke();c.setLineDash([]);
-    };
-    if(future.length>1){
-      path(future,'#ffffffe6',6);
-      path(future,'#275b89',3,[4,6]);
-    }
-    path([p,target],'#fff',10);path([p,target],'#125bc4',6);
-    circle(...finishPoint,7,'#145492','white',2.5);
-    circle(...target,10,'#0a50ab','white',3);
-    circle(...target,3,'white');
-  }
   // Top view, as in the original TouchDesigner map. The bill points forward.
-  function person(x,y,dir,ana){
-    const phase=ana||!moving?0:Math.sin(t/80);
-    c.save();c.translate(x,y);c.rotate(dir+Math.PI/2);
-    const scale=ana ? .8 : Math.min(1.18,Math.max(.87,S*.84));
+  function person(x,y){
+    const phase=turning||!moving?0:Math.sin(t/80);
+    c.save();c.translate(x,y);
+    const scale=clamp(S*.84,.78,1.15);
     c.scale(scale,scale);
     function oval(x,y,a,b,fill){
       c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
     }
     circle(0,0,17.5,'#17252b','white',2.5);
     for(const j of [-1,1])oval(j*5,8+j*phase*3,4,6,'#f2e5d5');
-    oval(0,2,14,9,ana?'#d65546':coats[coat]);
+    oval(0,2,14,9,'#208979');
     for(const j of [-1,1])oval(j*12,1-j*phase*2,3,4,'#cf946b');
     oval(0,-3,8,9,'#56322b');
-    if(ana){circle(0,3,4,'#854a38');circle(1,-7,4,'#854a38')}
-    else{
+    {
       oval(0,-7,7,6,'#dc9e73');
       oval(0,-5,8,6,'#32639a');
       shape('M-8 -9 Q-9 -17 0 -20 Q9 -17 8 -9 Q0 -12 -8 -9Z','#ffcf27','#453021',1.3);
@@ -159,8 +235,7 @@ function drawPeople(t=0){
     c.restore();
   }
 
-  person(points[8][0]+(W<550?33:45),points[8][1]+7,-2.7,true);
-  person(...p,yaw,false);
+  person(...p);
 }
-const credits='<p class="fine">Calles basadas en la <a target="_blank" rel="noopener" href="https://data.cityofnewyork.us/d/inkn-q76z">red vial de NYC OTI</a>. El plano es un esquema. Vista aérea recortada con rótulos de juego sobre <a target="_blank" rel="noopener" href="https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f">NYC Orthos 2024</a>, © City of New York, NYC OTI, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>';
+const credits='<p class="fine">Calles basadas en la <a target="_blank" rel="noopener" href="https://data.cityofnewyork.us/d/inkn-q76z">red vial de NYC OTI</a>. El plano es un esquema. Vista aérea recortada con rótulos de juego sobre <a target="_blank" rel="noopener" href="https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f">NYC Orthos 2024</a>, © Ciudad de Nueva York, NYC OTI, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>';
 $('credit').onclick=()=>{modal('El mapa').innerHTML=credits};

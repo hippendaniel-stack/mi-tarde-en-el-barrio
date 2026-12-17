@@ -27,15 +27,14 @@ header #home[hidden]+#title{grid-column:1/-1;color:var(--muted);font-size:1rem;f
 #menu{width:min(100% - 40px,710px);margin:clamp(22px,5vh,55px) auto}
 #menu h1{font-size:clamp(1.85rem,3.3vw,2.7rem)}
 #menu p{margin:9px 0 24px}
-#menu [lang=en],#overall,.gloss,#progress{color:var(--muted)}
-#menu p span{margin-left:4px}
+#overall,.note,#progress{color:var(--muted)}
 #lessons{border-top:1px solid var(--line)}
 .lessonLink{display:flex;gap:20px;align-items:center;border-bottom:1px solid var(--line);padding:14px 0;color:var(--ink);text-decoration:none}
 .lessonLink:hover{background:#f5f8fb}
 .lessonLink img{width:84px;height:76px;object-fit:cover;flex-shrink:0}
 .lessonLink .phrase>span:first-child{font-weight:600;font-size:1.2rem}
 .start{margin-left:auto;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
-.gloss{display:block;font-size:.96rem;line-height:1.35;margin-top:3px;font-weight:400}
+.note{display:block;font-size:.96rem;line-height:1.35;margin-top:3px;font-weight:400}
 #menu #overall{font-size:.94rem;text-align:right;margin-top:20px}
 #activity{display:grid;grid-template-columns:minmax(0,1fr) min(40vw,500px);max-width:1230px;min-height:540px;height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar));margin:auto}
 #activity.direcciones{max-width:none;grid-template-columns:minmax(0,1fr) clamp(365px,34vw,485px)}
@@ -47,21 +46,13 @@ header #home[hidden]+#title{grid-column:1/-1;color:var(--muted);font-size:1rem;f
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #people{z-index:1}
 #map{z-index:-1}
-#layer,.marker{position:absolute;background:white;border:1px solid #657885;box-shadow:0 1px 3px #10161f55;border-radius:3px}
-#layer{left:16px;top:16px;padding:8px 13px;min-height:40px;font-size:.94rem}
-#credit{position:absolute;right:0;bottom:0;background:#fffe;padding:3px 6px;border:0;min-height:0;border-radius:0;font-size:.75rem}
-.marker{transform:translate(-50%,-50%);font-size:1rem;font-weight:700;white-space:nowrap;padding:7px 12px}
-.marker.current{background:var(--blue);color:white;border-color:white}
 #lesson{padding:clamp(22px,3vw,44px);overflow:auto;min-height:0;border-left:1px solid var(--line)}
 #progress{font-size:.96rem;margin-bottom:12px}
 #instructions{margin-top:16px}
 #instructions .phrase>span:first-child{font-size:1.125rem}
-.turn{display:flex;align-items:center;gap:16px}
-.turn svg{flex:none;color:var(--blue)}
 #exercise{margin-top:24px}
 .options{display:grid;gap:10px}
 .options button{min-height:53px;justify-content:space-between;text-align:left;padding:12px 15px;font-size:1.06rem}
-.options .gloss{margin:0;font-size:.92rem;text-align:right}
 .options button:disabled:not(.incorrect):not(.correct){color:var(--muted)}
 button.incorrect{background:#fff0ed;border-color:#b15d48;color:#8b2c18;text-decoration:line-through}
 button.correct{background:#e5f4eb;border-color:#468759;color:#165d31}
@@ -71,7 +62,7 @@ button.correct{background:#e5f4eb;border-color:#468759;color:#165d31}
 #feedback .phrase>span:first-child{font-weight:bold}
 #tools,#continue{display:flex;gap:18px;align-items:center;margin-top:15px;flex-wrap:wrap}
 #continue>*{flex:1 1 auto}
-#clue,#spoken{margin-top:9px}
+#spoken{margin-top:9px}
 #tools{gap:22px;border-top:1px solid var(--line);padding-top:10px}
 .reviewRow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 0}
 .reviewRow .listen{width:42px;flex:none}
@@ -94,12 +85,11 @@ output{text-align:center;font-size:1.1rem;font-weight:bold}
 .bank{margin:12px 0}
 .bank button:disabled{color:#89919a;background:#f5f6f7;border-style:dashed}
 .placeholder{font-size:.95rem;color:var(--muted)}
-.frases:not(.completed) #instructions .gloss{font-size:1.16rem;color:var(--ink)}
 dialog{color:var(--ink);padding:26px;border:1px solid #999;border-radius:4px;width:min(92vw,460px)}
 dialog::backdrop{background:#0a121b99}
 dialog h2{padding-right:32px;margin-bottom:18px}
 dialog .phrase{margin-bottom:18px}
-dialog .phrase .gloss{margin-top:9px}
+dialog .phrase .note{margin-top:9px}
 dialog button+button{margin-left:16px}
 #close{min-height:36px;width:36px;position:absolute;top:13px;right:14px;padding:0;font-size:1.65rem;border:none}
 @media(max-width:1000px){#activity{grid-template-columns:minmax(0,1fr) 365px}.photos{padding:12px;gap:9px}#lesson{padding:20px}}
@@ -115,9 +105,6 @@ dialog button+button{margin-left:16px}
  header{padding:0 14px;gap:6px}
  header #title{font-size:1rem}
  #activity,#activity.direcciones{display:block;height:auto;min-height:0}
- #world{height:clamp(244px,37dvh,470px)}
- #layer{top:10px;left:10px;padding:6px 9px;min-height:36px;font-size:.88rem}
- .marker{font-size:.86rem;padding:6px 9px}
  #scene{height:clamp(185px,34dvh,410px)}
  #scene>img{padding:0}
  .lugares:not(.completed) #scene{height:auto}
@@ -130,23 +117,21 @@ dialog button+button{margin-left:16px}
  #instructions{margin-top:10px}
  #instructions .phrase>span:first-child{font-size:1.05rem}
  #exercise{margin-top:14px}
- .turn{gap:11px}.turn svg{width:40px;height:40px}
  .options{gap:8px}
  .options button{min-height:45px;padding:10px 12px;font-size:1rem}
  #tools,#feedback,#continue{margin-top:12px}
  #tools{padding-top:5px}
- .gloss{font-size:.92rem}
+ .note{font-size:.92rem}
  .quantity{padding:7px 0}
  .flower{width:75px;height:75px}
  .reviewRow{padding:6px 0}
 }
 @media(max-width:545px){
  #menu{width:calc(100% - 30px)}
- #menu p span{display:block;margin:2px 0}
  .lessonLink{gap:13px;padding:12px 0}
  .lessonLink img{height:73px;width:65px}
  .lessonLink .phrase>span:first-child{font-size:1.06rem}
- .lessonLink .gloss,.start{font-size:.89rem}
+ .lessonLink .note,.start{font-size:.89rem}
  .start{flex:none}
  header{font-size:.91rem}
  header #title{font-size:.95rem}
@@ -156,7 +141,6 @@ dialog button+button{margin-left:16px}
  header #title{font-size:.88rem}
  #lesson{padding:13px}
  .options button{padding:9px 7px;font-size:.95rem}
- .options .gloss{font-size:.84rem}
  .lessonLink{display:grid;grid-template-columns:64px 1fr;gap:5px 12px}
  .lessonLink img{grid-row:1/3;height:80px}
  .start{margin:0;grid-column:2}
@@ -168,14 +152,33 @@ dialog button+button{margin-left:16px}
  .photos img{height:31vh}
 }
 
-
 .reviewRow.again{border-left:3px solid var(--blue);padding-left:10px;background:#f1f6fc}
 @media(max-width:760px){.completed #scene{height:min(25dvh,175px)}}
 @media(max-height:660px) and (orientation:portrait){
-  #world{height:235px}
   #scene{height:175px}
   #lesson{padding:12px 15px}
   #question{font-size:1.24rem}
   #progress{margin-bottom:4px}
   #instructions,#exercise,#feedback,#tools{margin-top:8px}
 }
+
+#world canvas{height:calc(100% - 40px)}
+#layer,#credit{position:absolute;z-index:3;bottom:0;height:40px;min-height:40px;background:white;text-decoration:underline;text-underline-offset:3px;border:0;border-radius:0;color:var(--blue);padding:0 14px}
+#layer{left:0;font-size:.93rem}
+#credit{right:0;font-size:.76rem;color:var(--muted)}
+@media(max-width:760px),(orientation:portrait) and (max-width:1180px){
+ #world{height:clamp(305px,42dvh,475px);border-bottom:1px solid var(--line)}
+ #layer,#credit{padding:0 8px}
+ #layer{font-size:.85rem}
+ #credit{font-size:.66rem}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #world{height:100%}
+}
+
+#world::after{content:"";position:absolute;inset:auto 0 0;height:40px;background:white}
+#oldMap{z-index:0}
+#activity.compras:not(.completed),#activity.frases:not(.completed){display:block;max-width:650px;height:auto;min-height:0;margin:clamp(16px,4vh,50px) auto}
+#activity.compras:not(.completed) #lesson,#activity.frases:not(.completed) #lesson{border:none;overflow:visible;margin:auto}
+.motion{display:flex;align-items:center;gap:9px;margin:0 0 18px;cursor:pointer}
+.motion input{width:19px;height:19px;accent-color:var(--blue)}

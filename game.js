@@ -15,11 +15,10 @@ function button(parent,label,fn,cls=''){
 function link(parent,label,id,cls=''){
   const a=el('a',cls,label);a.href='#'+id;parent.append(a);return a;
 }
-function english(parent,text){
-  const e=el('span','gloss',text);e.lang='en';parent.append(e);return e;
-}
-function lines(parent,es,en){
-  const row=el('div','phrase');row.append(el('span','',es));if(en)english(row,en);parent.append(row);return row;
+function lines(parent,text,note=''){
+  const row=el('div','phrase');row.append(el('span','',text));
+  if(note)row.append(el('span','note',note));
+  parent.append(row);return row;
 }
 function save(){
   // Preserve progress in other games when more than one tab is open.
@@ -52,7 +51,7 @@ function speak(text){
   const ticket=reading,box=$('spoken');
   const unavailable=()=>{
     if(ticket!==reading)return;
-    box.replaceChildren();box.hidden=false;lines(box,'Lee en voz alta: «'+text+'»','Spanish audio is unavailable on this device.');
+    box.replaceChildren();box.hidden=false;lines(box,'Lee en voz alta. «'+text+'»','El audio no está disponible.');
   };
   box.replaceChildren();box.hidden=true;
   try{
@@ -61,6 +60,7 @@ function speak(text){
     const voices=synth.getVoices().filter(v=>/^es[-_]?/i.test(v.lang));
     const voice=voices.find(v=>/^es[-_]MX/i.test(v.lang))||voices.find(v=>/^es[-_]US/i.test(v.lang))||voices[0];
     const line=new SpeechSynthesisUtterance(text);
+    if(voices.length===0&&synth.getVoices().length)return unavailable();
     if(voice)line.voice=voice;
     line.lang=voice?.lang||'es-MX';line.rate=.83;
     line.onerror=unavailable;
@@ -73,30 +73,22 @@ function listen(parent,text,label='Escuchar'){
   b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>');
   return b;
 }
-function hint(es,en){
-  const b=button($('tools'),'Pista',()=>{
-    const open=$('clue').hidden;
-    $('clue').hidden=!open;b.textContent=open?'Ocultar pista':'Pista';b.setAttribute('aria-expanded',String(open));
-    if(open){$('clue').replaceChildren();lines($('clue'),es,en)}
-  },'link');
-  b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','clue');
-}
 function clearTools(){
-  for(const key of ['tools','clue','spoken'])$(key).replaceChildren();
-  $('clue').hidden=$('spoken').hidden=true;
+  for(const key of ['tools','spoken'])$(key).replaceChildren();
+  $('spoken').hidden=true;
 }
-function feedback(es,en='',ok=true){
+function feedback(es,note='',ok=true){
   const box=$('feedback');box.replaceChildren();box.className=ok?'right':'wrong';
-  if(es)lines(box,es,en);
+  if(es)lines(box,es,note);
 }
 function resetPanel(){
   if(active!=='direcciones')stopVoice();
   clearTools();$('scene').replaceChildren();$('exercise').replaceChildren();$('continue').replaceChildren();
   $('instructions').replaceChildren();feedback('');$('lesson').scrollTop=0;
 }
-function promptFor(progressText,q,es='',en=''){
+function promptFor(progressText,q,es='',note=''){
   $('progress').textContent=progressText;$('question').textContent=q;
-  if(es||en)lines($('instructions'),es,en);
+  if(es||note)lines($('instructions'),es,note);
 }
 function photo(n,alt){
   const i=el('img');i.src='fotos/'+n+'.jpg';i.alt=alt;return i;
@@ -107,7 +99,7 @@ function showPhoto(n,alt){
   }else $('scene').append(photo(n,alt));
 }
 function resetGame(){
-  stopVoice();state={index:0,done:false,misses:[]};
+  stopVoice();state={index:0,done:false,misses:[],still:state.still};
   save();renderGame();
 }
 function finish(){
@@ -115,11 +107,11 @@ function finish(){
 }
 function review(words,heading='¡Muy bien!',extra=state.misses){
   const practice=new Set(extra);
-  promptFor('Actividad completa',heading,'Escucha y repite.',practice.size?'Start with the words you missed.':'Listen and repeat.');
-  const ordered=words.map(([es,en],i)=>({es,en,again:practice.has(i)})).sort((a,b)=>Number(b.again)-Number(a.again));
+  promptFor('Actividad completa',heading,'Escucha y repite.',practice.size?'Primero, practica las frases en azul.':'');
+  const ordered=words.map((es,i)=>({es,again:practice.has(i)})).sort((a,b)=>Number(b.again)-Number(a.again));
   const panel=el('div','review');
-  for(const {es,en,again} of ordered){
-    const row=el('div','reviewRow'+(again?' again':''));lines(row,es,en);
+  for(const {es,again} of ordered){
+    const row=el('div','reviewRow'+(again?' again':''));lines(row,es);
     const b=listen(row,es,'');b.setAttribute('aria-label','Escuchar «'+es+'»');panel.append(row);
   }
   $('exercise').append(panel);
@@ -128,7 +120,7 @@ function review(words,heading='¡Muy bien!',extra=state.misses){
 }
 function showMenu(){
   $('home').hidden=true;$('help').hidden=true;
-  $('title').textContent='East Harlem, Nueva York · Español A1';
+  $('title').textContent='Nueva York · Español A1';
   $('lessons').replaceChildren();
   let count=0;
   games.forEach((g,i)=>{
@@ -142,18 +134,21 @@ function showMenu(){
   $('overall').textContent=count===5?'¡Muy bien! Completaste las cinco actividades.':count+' de 5 actividades completas';
 }
 function renderGame(){
-  cancelAnimationFrame(frameId);
+  cancelAnimationFrame(frameId);clearTransition();
   const g=games.find(g=>g.id===active);
   const mapGame=active==='direcciones';
   $('world').hidden=!mapGame;$('scene').hidden=mapGame;
   $('activity').className=active+(state.done?' completed':'');
   resetPanel();g.render();
   if(mapGame)fit();
-  if(!mapGame&&!$('scene').children.length)showPhoto(g.pic,g.title);
+  if(!mapGame&&!$('scene').children.length){
+    if(state.done)showPhoto(g.pic,g.title);
+    else $('scene').hidden=true;
+  }
   window.scrollTo(0,0);
 }
 function navigate(){
-  cancelAnimationFrame(frameId);stopVoice();
+  cancelAnimationFrame(frameId);clearTransition();stopVoice();
   if($('dialog').open)$('dialog').close();
   $('scene').replaceChildren();
   Object.assign(progress,loadProgress());
@@ -169,12 +164,18 @@ function navigate(){
 }
 $('help').onclick=()=>{
   const g=games.find(g=>g.id===active),box=modal(g.title);
-  lines(box,g.help,g.helpEN);
-  lines(box,'Tu progreso se guarda en este navegador.','You can leave and come back on this device.');
+  lines(box,g.help);
+  if(active==='direcciones'){
+    const label=el('label','motion'),check=el('input');
+    check.type='checkbox';check.checked=noMotion();check.disabled=reduced.matches;
+    check.onchange=()=>{state.still=check.checked;save()};
+    label.append(check,el('span','','Jugar sin animaciones'));box.append(label);
+  }
+  lines(box,'Tu progreso se guarda en este navegador.');
   button(box,'Volver al juego',()=>$('dialog').close(),'primary');
   button(box,'Empezar de nuevo',()=>{
     const prompt=modal('¿Empezar de nuevo?');
-    lines(prompt,'Solo se reinicia este juego.','Only this game will restart.');
+    lines(prompt,'Solo se reinicia este juego.');
     button(prompt,'Cancelar',()=>$('dialog').close());
     button(prompt,'Empezar de nuevo',()=>{$('dialog').close();resetGame()},'primary');
   },'link');

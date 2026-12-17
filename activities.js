@@ -1,16 +1,15 @@
 'use strict';
 const games=[
-  {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Give Leo directions to the flower shop and back.',pic:8,render:directions,
-   help:'Guía a Leo hasta la floristería y vuelve con Ana. La flecha amarilla indica hacia dónde mira Leo. La línea azul marca el camino. Mira la señal y elige la frase.',
-   helpEN:'The yellow arrow shows which way Leo faces. The blue line shows his next move. Read the blue turn sign as if you were Leo. On your way back, use Pista for a hint.'},
-  {id:'lugares',title:'Los lugares del barrio',subtitle:'Match each place to a photo.',pic:1,render:places,
-   help:'Toca una foto. Después, elige el nombre del lugar.',helpEN:'Choose a photo, then its Spanish name. Match three pairs in each group.'},
-  {id:'colores',title:'¿De qué color es?',subtitle:'Find colors in the photos and video.',pic:4,render:colors,
-   help:'Mira el objeto y completa la frase con un color.',helpEN:'Look for the object in each picture or video. Choose the word that completes the sentence.'},
-  {id:'compras',title:'En la tienda',subtitle:'Fill a shopping order in Spanish.',pic:6,render:shopping,
-   help:'Lee el pedido. Usa los botones + y −. Comprueba las cantidades.',helpEN:'Read or listen to the order. Add or remove items, then press Comprobar to check.'},
-  {id:'frases',title:'Ordena la frase',subtitle:'Put the Spanish words in order.',pic:5,render:sentences,
-   help:'Elige las palabras en orden. Toca una palabra para quitarla.',helpEN:'Build the sentence by choosing words. Tap a chosen word to put it back. Use Pista if you get stuck.'}
+  {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Guía a Leo hasta la floristería y de vuelta con Ana.',pic:8,render:directions,
+   help:'Leo mira hacia arriba. Lee lo que dice y busca las calles en el mapa. Elige una indicación. El mapa gira con Leo.'},
+  {id:'lugares',title:'Los lugares del barrio',subtitle:'Une cada foto con el nombre del lugar.',pic:1,render:places,
+   help:'Toca una foto. Después, elige el nombre del lugar. Hay tres fotos en cada grupo.'},
+  {id:'colores',title:'¿De qué color es?',subtitle:'Busca los colores en las fotos y el video.',pic:4,render:colors,
+   help:'Mira la foto o el video. Elige un color para completar la frase.'},
+  {id:'compras',title:'En la tienda',subtitle:'Prepara cinco pedidos.',pic:6,render:shopping,
+   help:'Lee o escucha el pedido. Toca + para añadir y − para quitar. Al final, toca «Comprobar».'},
+  {id:'frases',title:'Ordena la frase',subtitle:'Pon las palabras en orden.',pic:5,render:sentences,
+   help:'Toca las palabras en orden. Toca una palabra de tu frase para quitarla. Después, toca «Comprobar».'}
 ];
 function next(label='Siguiente',fn){
   return button($('continue'),label,fn,'primary');
@@ -27,86 +26,79 @@ function afterRound(n,last='Terminar'){
   });
 }
 function solved(){state.solved=true;state.started=true;save()}
-const signs={
-  forward:['Sigue recto.','Go straight.','M12 21V3M5 10L12 3L19 10'],
-  left:['Gira a la izquierda.','Turn left.','M19 21V12Q19 8 15 8H3M9 2L3 8L9 14'],
-  right:['Gira a la derecha.','Turn right.','M5 21V12Q5 8 9 8H21M15 2L21 8L15 14']
-};
+// En cada cruce, solo se muestra el destino. La ruta se calcula a partir de las calles.
+const phrases={forward:'Sigue recto.',left:'Gira a la izquierda.',right:'Gira a la derecha.'};
+const requests=[
+  'Estoy en la Tercera Avenida. Quiero llegar a la calle 111.',
+  'Ya estoy en la calle 111. Quiero ir a la avenida Lexington.',
+  'Todavía estoy en la calle 111. ¿Cómo llego a la avenida Lexington?',
+  'Estoy en la avenida Lexington. La floristería está entre las calles 110 y 111.',
+  'Salgo de la floristería. Quiero volver a la calle 111.',
+  'Estoy en la calle 111. Quiero ir a la Tercera Avenida.',
+  'Ana está en la Tercera Avenida, entre las calles 111 y 112.'
+];
 function bearingAt(step){
   const n=step===0||step===4?step:step-1;
   return angle(pt[walkNodes[n]],pt[walkNodes[n+1]]);
 }
 function whichTurn(k){
-  const d=angle(pt[walkNodes[k]],pt[walkNodes[k+1]])-bearingAt(k);
-  const a=Math.atan2(Math.sin(d),Math.cos(d));
+  const a=shortAngle(angle(pt[walkNodes[k]],pt[walkNodes[k+1]])-bearingAt(k));
   return Math.abs(a)<Math.PI/4?'forward':a>0?'right':'left';
 }
 let firstMap=true;
 function directions(){
-  const i=state.index;
-  walkingStep=i;pos=pt[walkNodes[i]];yaw=bearingAt(i);moving=false;
+  const i=state.index,atShop=i===4&&!state.back;
+  pos=pt[walkNodes[i]];yaw=atShop?angle(pt[1],pt[6]):bearingAt(i);
+  moving=false;
   if(firstMap){firstMap=false;toggleMap()}
-  $('ana').classList.toggle('current',i>=4);$('shop').classList.toggle('current',i<4);
   if(state.done||i===7){
     if(!state.done){state.done=true;save()}
-    const extra=state.misses.map(k=>Object.keys(signs).indexOf(whichTurn(k)));
-    review(Object.values(signs),'¡Gracias por la flor!',extra);return
+    const extra=state.misses.map(k=>Object.keys(phrases).indexOf(whichTurn(k)));
+    review(Object.values(phrases),'¡Gracias por la flor!',extra);return;
   }
-  if(i===4&&!state.back){
-    promptFor('La floristería','¡Una flor para Ana!','Ahora vuelve con Ana.','On the way back, try giving directions without English. Use Pista for a hint.');
+  if(atShop){
+    promptFor('La floristería','¡Una flor para Ana!','Ahora vuelve con Ana.');
     const img=photo(6,'Flores en la floristería');img.className='flower';$('exercise').append(img);
-    next('Volver con Ana',()=>{state.back=true;save();renderGame()});
+    const back=next('Volver con Ana',()=>{
+      if(moving)return;
+      back.disabled=true;state.back=true;save();
+      travel(pos,bearingAt(4),0,renderGame);
+    });
     listen($('tools'),'Una flor para Ana, por favor.');return;
   }
-  const answer=whichTurn(i),[es,en,path]=signs[answer],guided=i<4;
-  promptFor((guided?'A la floristería':'De vuelta con Ana')+' · '+(i+1)+' de 7','¿Por dónde voy?');
-  const instruction=el('div','turn');
-  instruction.innerHTML='<svg width="49" height="49" viewBox="0 0 26 26" role="img" aria-label="'+en+'"><path d="'+path+'" transform="translate(1 1)" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>';
-  lines(instruction,guided?'Mira la señal.':'Dilo en voz alta.',guided?(i===0?'Help Leo get a flower for Ana. Choose the direction shown.':'Tell Leo which way to go.'):'Say it first, then choose the phrase.');
-  $('instructions').append(instruction);
+  const answer=whichTurn(i);
+  promptFor((i<4?'A la floristería':'De vuelta con Ana')+' · '+(i+1)+' de 7','¿Por dónde voy?',requests[i]);
   const choices=el('div','options');$('exercise').append(choices);
-  const keys=guided?['left','forward','right']:['forward','right','left'];
-  keys.forEach(key=>{
-    const [label,meaning]=signs[key];
-    const b=button(choices,label,()=>{
+  if(!state.options||state.options.step!==i){
+    state.options={step:i,items:mix(Object.keys(phrases))};save();
+  }
+  for(const key of state.options.items){
+    const b=button(choices,phrases[key],()=>{
       if(moving)return;
       if(key!==answer){
-        recordError(i);b.disabled=true;b.classList.add('incorrect');
-        feedback('«'+label.slice(0,-1)+'»',meaning+' Look at the blue sign and try again.',false);
+        recordError(i);
+        feedback('Por ahí no.','Lee el destino y vuelve a intentarlo.',false);
         return;
       }
       for(const o of choices.children)o.disabled=true;
-      b.classList.add('correct');feedback('¡Bien! '+es,en);
-      clearTools();listen($('tools'),es,'Repetir');
+      b.classList.add('correct');feedback('¡Bien! '+phrases[key]);
+      clearTools();listen($('tools'),phrases[key],'Repetir');
       state.started=true;state.index++;state.done=state.index===7;save();
-      const start=pos,end=pt[walkNodes[i+1]],duration=Math.max(1200,Math.min(2050,distance(start,end)*7));
-      moving=true;yaw=angle(start,end);
-      const first=performance.now();
-      const advance=t=>{
-        if(active!=='direcciones'||!moving)return;
-        const ratio=reduced.matches?1:Math.max(0,Math.min(1,(t-first)/duration));
-        pos=start.map((v,j)=>v+(end[j]-v)*ratio);
-        drawPeople(t);
-        if(ratio<1){frameId=requestAnimationFrame(advance);return}
-        moving=false;
-        if(i===6){finish();return}
-        renderGame();
-      };
-      frameId=requestAnimationFrame(advance);
+      const end=pt[walkNodes[i+1]];
+      travel(end,angle(pos,end),Math.max(1100,Math.min(2000,distance(pos,end)*7)),renderGame);
     });
-    if(guided)english(b,meaning);
-  });
-  listen($('tools'),es);
-  hint(es,en);
+  }
+  listen($('tools'),requests[i]);
 }
+
 const placeGroups=[
-  [[6,'la floristería','the flower shop','flores','flowers'],[1,'el restaurante','the restaurant','tamales','tamales'],[4,'la iglesia','the church','una cruz','a cross']],
-  [[3,'la pescadería','the fish market','pescado','fish'],[2,'el salón de belleza','the beauty salon','la palabra SALON','the word SALON'],[5,'la bodega','the grocery store','comida','food']]
+  [[6,'la floristería','flores','En la floristería venden flores.'],[1,'el restaurante','tamales','En el restaurante sirven tamales.'],[4,'la iglesia','una cruz','La iglesia tiene una cruz.']],
+  [[3,'la pescadería','pescado','En la pescadería venden pescado.'],[2,'el salón de belleza','un salón','En el salón de belleza cortan el pelo.'],[5,'la bodega','comida','En la bodega venden comida.']]
 ];
 function places(){
-  if(state.done){review(placeGroups.flat().map(x=>x.slice(1,3)),'¡Seis lugares!',state.misses.map(k=>Number(k[0])*3+Number(k[2])));return}
+  if(state.done){review(placeGroups.flat().map(x=>x[3]),'¡Seis lugares!',state.misses.map(k=>Number(k[0])*3+Number(k[2])));return}
   const group=placeGroups[state.index],matches=state.pairs||[];
-  promptFor('Grupo '+(state.index+1)+' de 2 · '+matches.length+' de 3 parejas','¿Qué lugar es?','Elige la foto y el nombre.','Choose a photo, then its Spanish name.');
+  promptFor('Grupo '+(state.index+1)+' de 2 · '+matches.length+' de 3 parejas','¿Qué lugar es?','Elige una foto y después su nombre.');
   const photos=el('div','photos'),choices=el('div','options');
   $('scene').append(photos);$('exercise').append(choices);
   if(!state.order?.length){state.order=mix([0,1,2]);if(state.order.join('')==='012')state.order=[1,2,0];save()}
@@ -115,22 +107,19 @@ function places(){
     selected=j;clearTools();feedback('');
     Array.from(photos.children).forEach((p,k)=>p.setAttribute('aria-pressed',String(k===j)));
     for(const b of choices.children)b.disabled=b.classList.contains('correct');
-    const item=group[j];
-    hint('Busca '+item[3]+'.','Look for '+item[4]+'.');
-    listen($('tools'),item[1]);
   }
-  group.forEach(([pic,name,en,feature],j)=>{
+  group.forEach(([pic,name,feature],j)=>{
     const b=button(photos,'',()=>choose(j));
     b.append(photo(pic,'Foto '+(j+1)+', '+feature),el('span','',matches.includes(j)?name:String(j+1)));
     b.disabled=matches.includes(j);b.classList.toggle('matched',b.disabled);
   });
   state.order.forEach(j=>{
-    const [,name,en]=group[j];
+    const [,name,,sentence]=group[j];
     const b=button(choices,name,()=>{
-      if(selected===-1){feedback('Elige una foto.','Choose a photo first.',false);return}
+      if(selected===-1){feedback('Primero, elige una foto.','',false);return}
       if(selected!==j){
         recordError(state.index+'-'+selected);
-        feedback(name+' = '+en,'Look for '+group[selected][4]+'.',false);
+        feedback('Esa foto no corresponde a «'+name+'».','Inténtalo otra vez.',false);
         b.disabled=true;return;
       }
       matches.push(j);state.pairs=matches;state.started=true;save();
@@ -139,8 +128,8 @@ function places(){
       $('progress').textContent='Grupo '+(state.index+1)+' de 2 · '+matches.length+' de 3 parejas';
       selected=-1;clearTools();
       for(const o of choices.children)o.disabled=o.classList.contains('correct');
-      feedback('¡Bien! '+name[0].toUpperCase()+name.slice(1)+'.',en);
-      listen($('tools'),name);
+      feedback('¡Bien! '+sentence);
+      listen($('tools'),sentence);
       if(matches.length===3)completeSet();
     });
     if(matches.includes(j)){b.classList.add('correct');b.disabled=true}
@@ -154,59 +143,56 @@ function places(){
   if(matches.length===3)completeSet();
 }
 
-// Visual comprehension: the questions refer only to details visible in the original photographs.
+
 const colorTasks=[
-  [8,'La bicicleta','The bicycle','azul','blue',['roja','azul','verde'],'Mira las ruedas.','Look at the wheels.'],
-  [4,'La puerta','The door','roja','red',['roja','amarilla','blanca'],'Mira la entrada de la iglesia.','Look at the church entrance.'],
-  [6,'Las hojas','The leaves','verdes','green',['blancas','negras','verdes'],'Mira las hojas debajo de las flores.','Look at the leaves below the flowers.'],
-  [7,'El poste de luz','The lamppost','negro','black',['amarillo','negro','azul'],'Mira a la izquierda de la iglesia.','Look on the left side of the church.'],
-  [3,'Las letras','The letters in FISH','azules','blue',['azules','rojas','negras'],'Busca la palabra FISH.','Find the word FISH above the window.']
+  [8,'La bicicleta','azul',['roja','azul','verde']],
+  [4,'La puerta','roja',['roja','amarilla','blanca']],
+  [6,'Las hojas','verdes',['blancas','negras','verdes']],
+  [7,'El poste de luz','negro',['amarillo','negro','azul']],
+  [3,'Las letras grandes','azules',['azules','rojas','negras']]
 ];
-const colorEN={negro:'black',roja:'red',azul:'blue',verde:'green',amarilla:'yellow',blanca:'white',verdes:'green',negras:'black',blancas:'white',amarillo:'yellow',rojo:'red',azules:'blue',rojas:'red'};
-function colorLine(item){
-  const [,obj,objEN,word,wordEN]=item;
-  const plural=obj.startsWith('Las ');
-  return [obj+(plural?' son ':' es ')+word+'.',objEN+(plural?' are ':' is ')+wordEN+'.'];
+function colorLine([,obj,word]){
+  return obj+(obj.startsWith('Las ')?' son ':' es ')+word+'.';
 }
 function colors(){
   if(state.done){review(colorTasks.map(colorLine),'¡Qué colores!');return}
-  const i=state.index,task=colorTasks[i],[pic,obj,objEN,word,,options,clue,clueEN]=task;
-  const [sentence,translation]=colorLine(task);
+  const i=state.index,task=colorTasks[i],[pic,obj,word,options]=task;
+  const sentence=colorLine(task);
   const plural=obj.startsWith('Las ');
   const q='¿De qué color '+(plural?'son ':'es ')+obj.toLowerCase()+'?';
-  promptFor('Color '+(i+1)+' de '+colorTasks.length,q,obj+(plural?' son…':' es…'),objEN+(plural?' are…':' is…'));
+  promptFor('Color '+(i+1)+' de '+colorTasks.length,q,obj+(plural?' son…':' es…'));
   showPhoto(pic,obj);
   const choices=el('div','options');$('exercise').append(choices);
   for(const answer of options){
     const b=button(choices,answer,()=>{
       if(answer!==word){
         recordError(i);b.classList.add('incorrect');b.disabled=true;
-        feedback(clue,'“'+answer+'” means “'+colorEN[answer]+'”. '+clueEN,false);return;
+        feedback(obj+(plural?' no son ':' no es ')+answer+'.','Prueba otra vez.',false);return;
       }
       solved();reveal();
     });
   }
   function reveal(){
     for(const b of choices.children){b.classList.toggle('correct',b.textContent===word);b.disabled=true}
-    clearTools();feedback(sentence,translation);
+    clearTools();feedback(sentence);
     listen($('tools'),sentence);afterRound(colorTasks.length);
   }
   if(state.solved)reveal();
-  else{listen($('tools'),q);hint(clue,clueEN)}
+  else listen($('tools'),q);
 }
 const items=['Tamales','Flores','Botellas de agua'];
+
 const orders=[
-  [1,'Dos tamales, por favor.','Two tamales, please.',[2,0,0]],
-  [6,'Quiero tres flores.','I want three flowers.',[0,3,0]],
-  [5,'Una botella de agua y un tamal, por favor.','One bottle of water and one tamal, please.',[1,0,1]],
-  [6,'Quiero cuatro flores y dos botellas de agua.','I want four flowers and two bottles of water.',[0,4,2]],
-  [1,'Cinco tamales y tres botellas de agua, por favor.','Five tamales and three bottles of water, please.',[5,0,3]]
+  ['Dos tamales, por favor.',[2,0,0]],
+  ['Quiero tres flores.',[0,3,0]],
+  ['Una botella de agua y un tamal, por favor.',[1,0,1]],
+  ['Quiero cuatro flores y dos botellas de agua.',[0,4,2]],
+  ['Cinco tamales y tres botellas de agua, por favor.',[5,0,3]]
 ];
 function shopping(){
-  if(state.done){review(orders.map(r=>r.slice(1,3)),'¡Todos los pedidos listos!');return}
-  const [pic,es,en,quantities]=orders[state.index];
-  showPhoto(pic,['','Tamales Lupita','','','','La bodega','La floristería'][pic]);
-  promptFor('Pedido '+(state.index+1)+' de '+orders.length,'«'+es+'»','Prepara el pedido.','Use + and − to fill the order.');
+  if(state.done){review(orders.map(r=>r[0]),'¡Todos los pedidos listos!');return}
+  const [es,quantities]=orders[state.index];
+  promptFor('Pedido '+(state.index+1)+' de '+orders.length,'«'+es+'»','Prepara el pedido con + y −.');
   if(!state.cart?.length)state.cart=[0,0,0];
   const rows=[];
   items.forEach((name,i)=>{
@@ -231,33 +217,35 @@ function shopping(){
       const actual=state.cart[i],fewer=actual>quantities[i];
       recordError(state.index);
       const noun=['tamales','flores','botellas de agua'][i];
-      const enNoun=['tamales','flowers','bottles of water'][i];
-      feedback('Revisa la cantidad de '+noun+'.', (fewer?'You have too many ':'You need more ')+enNoun+'. Try again.',false);
+      feedback('Revisa la cantidad de '+noun+'.',fewer?'Hay demasiados productos.':'Faltan productos.',false);
       return;
     }
     solved();reveal();
   }
   function reveal(){
     rows.forEach(fn=>fn());clearTools();$('continue').replaceChildren();
-    feedback('¡Exacto! '+es,en);listen($('tools'),es);afterRound(orders.length);
+    feedback('¡Exacto! '+es);listen($('tools'),es);afterRound(orders.length);
   }
   if(state.solved)reveal();
-  else{next('Comprobar',check);listen($('tools'),es);hint('1 = uno · 2 = dos · 3 = tres · 4 = cuatro · 5 = cinco',en)}
+  else{next('Comprobar',check);listen($('tools'),es)}
 }
+
 const builds=[
-  [8,['La','bicicleta','es','azul'],'The bicycle is blue.'],
-  [6,['Quiero','una','flor','roja'],'I want a red flower.'],
-  [1,['Dos','tamales','por','favor'],'Two tamales, please.'],
-  [4,['La','puerta','es','roja'],'The door is red.'],
-  [5,['Gira','a','la','derecha'],'Turn right.'],
-  [6,['Gira','a','la','izquierda'],'Turn left.']
+  ['la','bicicleta','es','azul'],
+  ['quiero','una','flor','roja'],
+  ['dos','tamales','por','favor'],
+  ['la','puerta','es','roja'],
+  ['gira','a','la','derecha'],
+  ['gira','a','la','izquierda']
 ];
-function lineFor(row){return row[1].join(' ').replace(' por favor',', por favor')+'.'}
+function lineFor(words){
+  const text=words.join(' ').replace(' por favor',', por favor');
+  return text.charAt(0).toUpperCase()+text.slice(1)+'.';
+}
 function sentences(){
-  if(state.done){review(builds.map(r=>[lineFor(r),r[2]]),'¡Seis frases completas!');return}
-  const i=state.index,row=builds[i],[pic,words,translation]=row,sentence=lineFor(row);
-  promptFor('Frase '+(i+1)+' de '+builds.length,'Ordena las palabras.','',translation);
-  showPhoto(pic,['','','','','La iglesia','La bodega','La floristería','','El mural'][pic]||'Tamales Lupita');
+  if(state.done){review(builds.map(lineFor),'¡Seis frases completas!');return}
+  const i=state.index,words=builds[i],sentence=lineFor(words);
+  promptFor('Frase '+(i+1)+' de '+builds.length,'Ordena las palabras.');
   if(!state.order?.length){
     state.order=mix(words.map((w,j)=>j));
     if(state.order.every((x,j)=>x===j))state.order.push(state.order.shift());
@@ -283,9 +271,8 @@ function sentences(){
       const bad=state.selected.findIndex((x,j)=>x!==j);
       if(bad!==-1){
         recordError(i);
-        const correct=state.selected.slice(0,bad);
-        state.selected=correct;save();draw();
-        feedback((bad?'Sigue con':'Empieza con')+' «'+words[bad]+'».',bad?'Keep the words that are in place and try the rest.':'Start with “'+words[0]+'”.',false);return;
+        state.selected=[];save();draw();
+        feedback('Revisa el orden de las palabras.','Vuelve a formar la frase.',false);return;
       }
       solved();reveal();
     });
@@ -293,13 +280,10 @@ function sentences(){
   }
   function reveal(){
     $('exercise').replaceChildren();$('continue').replaceChildren();clearTools();
-    feedback(sentence,translation);listen($('tools'),sentence);afterRound(builds.length);
+    feedback(sentence);listen($('tools'),sentence);afterRound(builds.length);
   }
   if(state.solved)reveal();
-  else{
-    draw();listen($('tools'),sentence);
-    hint('Empieza con «'+words.slice(0,2).join(' ')+'…».','Tap a word in your sentence to put it back.');
-  }
+  else draw();
 }
 new ResizeObserver(fit).observe($('world'));
 navigate();
