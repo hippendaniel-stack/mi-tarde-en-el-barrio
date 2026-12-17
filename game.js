@@ -7,7 +7,7 @@ function loadProgress(){
 const progress=loadProgress();
 let active='',state,frameId;
 // Guardar los turnos de clase aparte de las actividades anteriores.
-const exerciseKey=id=>id==='direcciones'?id:id+'/mapa';
+const exerciseKey=id=>id==='direcciones'?id:id==='colores'?'colores/mapa':id+'/leo';
 const practiceKey=()=>active==='direcciones'&&walk?walkKey(walk):exerciseKey(active);
 const el=(tag,cls='',text='')=>{
   const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;return e;
@@ -110,7 +110,7 @@ function showMenu(){
   $('overall').textContent=count===5?'¡Muy bien! Completaste las cinco actividades.':count+' de 5 actividades completas';
 }
 function renderGame(){
-  cancelAnimationFrame(frameId);clearTransition();
+  cancelAnimationFrame(frameId);clearTransition();tripBearing=0;$('lesson').inert=false;$('area').disabled=false;
   const g=games.find(g=>g.id===active);
   const mapGame=active==='direcciones';
   pickPlace=null;moving=false;
@@ -120,9 +120,9 @@ function renderGame(){
   $('destinations').hidden=!mapGame||!walk;
   $('destinations').href='#'+menuFor(walk);
   $('destinations').textContent=walk?.stops?'Recorridos':'Destinos';
-  $('activity').className=active+(state.done?' completed':'')+(inClass(active)?' classroom':'');
+  $('activity').className=active+(state.done?' completed':'')+(mapGame?'':' mission');
   resetPanel();
-  if(!mapGame)overview();
+  if(!mapGame){overview();placeLeo()}
   g.render();
   $('scene').hidden=!$('scene').children.length;
   if(!mapGame&&!$('scene').hidden)$('activity').classList.add('withPhoto');
@@ -130,15 +130,15 @@ function renderGame(){
   window.scrollTo(0,0);
 }
 function navigate(){
-  cancelAnimationFrame(frameId);clearTransition();
+  cancelAnimationFrame(frameId);clearTransition();tripBearing=0;$('lesson').inert=false;$('area').disabled=false;
   if($('dialog').open)$('dialog').close();
   $('scene').replaceChildren();
   Object.assign(progress,loadProgress());
   walk=routes.find(w=>'#'+walkAddress(w)===location.hash)||null;
   const address=location.hash.slice(1).replace(/\/mas$/,'');
   const [kind,slug]=address.split('/');
-  const chosen=['colores','frases'].includes(kind)&&placeById(slug);
-  const page=chosen?kind:address;
+  const chosen=kind==='colores'&&placeById(slug);
+  const page=chosen?kind:address==='compras'?'horas':address;
   const g=(walk||location.hash==='#'+longMenu)?games[0]:games.find(g=>g.id===page);
   active=g?.id||'';
   regionSouth=false;pickPlace=null;moving=false;
@@ -147,8 +147,9 @@ function navigate(){
   document.title=(walk?walk.title+' · ':g?g.title+' · ':'')+'Mi tarde en El Barrio';
   if(!g){showMenu();window.scrollTo(0,0);return}
   $('home').hidden=$('help').hidden=false;
-  $('title').textContent=['Indicaciones','Lugares','Colores','Compras','Frases'][games.indexOf(g)];
+  $('title').textContent=['Indicaciones','Lugares','Colores','La hora','Frases'][games.indexOf(g)];
   state=progress[practiceKey()]||{index:0,done:false,misses:[]};
+  if(active==='colores'&&state.site!=null)state.at=state.site;
   if(chosen){
     history.replaceState(null,'','#'+page);
     if(!state.done)selectStation(chosen);
@@ -159,13 +160,7 @@ function navigate(){
 $('help').onclick=()=>{
   const g=games.find(g=>g.id===active),box=modal(g.title);
   lines(box,g.help);
-  if(inClass(active)){
-    if(state.solo)lines(box,g.solo);
-    else lines(box,'Una pantalla para dos. Solo mira la tarjeta quien empieza la ronda. Después, pasen la pantalla y cambien de papel en la siguiente ronda.');
-    if(active==='lugares')lines(box,'Lugares',riddles.map(row=>row[1]).join(' · '));
-    if(active==='compras')lines(box,'Números',pricesInWords.slice(1).join(' · '));
-  }
-  if(active==='direcciones'){
+  {
     const label=el('label','motion'),check=el('input');
     check.type='checkbox';check.checked=noMotion();check.disabled=reduced.matches;
     check.onchange=()=>{

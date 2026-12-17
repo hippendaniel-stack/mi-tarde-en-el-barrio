@@ -58,37 +58,8 @@ function colorTask([pic,subject,base,other],advanced){
     :'«'+base+'» tiene la misma forma en masculino y femenino. En plural se dice «'+form(base,false,true)+'».';
   return {pic,place,subject,stem,answer,choices,note};
 }
-// Dos frases por lugar. El último campo de la segunda frase es un distractor
-// geográfico. Los dos órdenes habituales son válidos.
-const locationPhrases=[
-  [0,'la ferretería','en la calle 112','cerca de la Tercera Avenida','Segunda'],
-  [1,'Tamales Lupita','en la calle 112','cerca de la avenida Lexington','Park'],
-  [2,'el salón','en la calle 112','entre Tamales Lupita y la iglesia','bodega'],
-  [3,'la pescadería','en la Tercera Avenida','entre las calles 110 y 111','112'],
-  [4,'la iglesia','en la calle 112','entre el salón y la ferretería','bodega'],
-  [5,'la bodega','en la avenida Lexington','entre las calles 110 y 111','112'],
-  [6,'la floristería','en la avenida Lexington','cerca de la calle 110','112'],
-  [7,'Santa Cecilia','en la calle 106','entre las avenidas Park y Lexington','Tercera'],
-  [8,'el mural','en la calle 111','en la esquina de la calle 111 y la Tercera Avenida','112']
-];
-function phraseRow(pic,who,where,decoy=''){
-  const variants=[who+' está '+where,where+' está '+who];
-  if(where.startsWith('entre ')){
-    const prefix=where.startsWith('entre las calles ')?'entre las calles ':where.startsWith('entre las avenidas ')?'entre las avenidas ':'entre ';
-    const [a,b]=where.slice(prefix.length).split(' y ');
-    const reverse=prefix+b+' y '+a;
-    variants.push(who+' está '+reverse,reverse+' está '+who);
-  }
-  const words=variants[0].split(' ');
-  const count=words.length;
-  if(decoy)words.push(decoy);
-  return {pic,who,variants,words,count,decoy};
-}
-const mapPhrases=locationPhrases.flatMap(([pic,who,where,detail,wrong])=>[
-  phraseRow(pic,who,where),phraseRow(pic,who,detail,wrong)
-]);
 const mapColors=[...starterColors,...extendedColors].map((t,i)=>colorTask(t,i>=starterColors.length));
-function capital(line){return line[0].toUpperCase()+line.slice(1)}
+
 function sitePhoto(w,subject){
   const scene=$('scene');scene.replaceChildren();
   function enlarge(video){
@@ -114,15 +85,15 @@ function sitePhoto(w,subject){
   scene.append(view,caption);
 }
 function selectStation(place){
-  const tasks=active==='colores'?mapColors:mapPhrases;
-  state.site=place.pic;
+  const tasks=mapColors;
+  state.at=state.site=place.pic;
   const first=tasks.findIndex((t,i)=>t.pic===place.pic&&!state.work?.[i]?.line);
   state.index=first<0?tasks.findIndex(t=>t.pic===place.pic):first;
   state.started=true;
   save();
 }
 function stationActivity(){
-  const colors=active==='colores',tasks=colors?mapColors:mapPhrases;
+  const tasks=mapColors;
   state.work??={};
   const row=i=>state.work[i]??={};
   const group=pic=>tasks.map((t,i)=>t.pic===pic?i:-1).filter(i=>i>=0);
@@ -132,13 +103,13 @@ function stationActivity(){
   const progressLabel=count+' de '+tasks.length+' frases';
   function choose(place){
     if(place.pic===state.site)return;
-    selectStation(place);renderGame();
+    sendLeo(place,()=>{selectStation(place);renderGame()});
   }
   function leave(){
     state.site=null;save();renderGame();
   }
   if(state.done){
-    review(tasks.map((t,i)=>walks.find(place=>place.pic===t.pic).title+' · '+row(i).line),colors?'¡Qué colores!':'¡Conoces el barrio!');
+    review(tasks.map((t,i)=>walks.find(place=>place.pic===t.pic).title+' · '+row(i).line),'¡Álbum completo!');
     mapChoice(place=>{
       overview(place);fit();
       const panel=modal(place.title);
@@ -147,10 +118,21 @@ function stationActivity(){
     return;
   }
   mapChoice(choose);
+  if(count){
+    button($('tools'),'Mi álbum',()=>{
+      const album=modal('Mi álbum');
+      for(const place of walks){
+        const linesHere=group(place.pic).map(i=>row(i).line).filter(Boolean);
+        if(!linesHere.length)continue;
+        const item=el('div','albumRow'),detail=el('div');
+        detail.append(el('strong','',place.title));
+        for(const line of linesHere)detail.append(el('p','',line));
+        item.append(photo(place.pic,place.title),detail);album.append(item);
+      }
+    },'link');
+  }
   if(!w){
-    promptFor(progressLabel,colors?'¿De qué color es?':'Ordena la frase.',colors?
-      'Toca un lugar en el mapa. Mira la foto y elige el color y la forma correcta.':
-      'Toca un lugar en el mapa. Usa los nombres de las calles para decir dónde está.');
+    promptFor(progressLabel,'Los colores del barrio','Toca un lugar para llevar a Leo. Mira la foto y completa la frase.');
     if(count===tasks.length){next('Terminar',finish);return}
     const panel=el('div','placeProgress');
     const inArea=walks.filter(x=>!!x.south===regionSouth);
@@ -168,9 +150,8 @@ function stationActivity(){
     return;
   }
   overview(w);
-  const i=state.index,t=tasks[i],r=row(i),ids=group(w.pic);
-  const order=ids.indexOf(i)+1;
-  const status=w.title+' · '+order+' de '+ids.length;
+  const i=state.index,t=tasks[i],r=row(i);
+
   $('destinations').hidden=false;$('destinations').textContent='Lugares';
   $('destinations').href='#'+active;
   $('destinations').onclick=e=>{e.preventDefault();leave()};
@@ -182,10 +163,10 @@ function stationActivity(){
     }else next('Elegir otro lugar',leave);
   }
   function complete(line){r.line=line;save();renderGame()}
-  if(colors){
+  {
     sitePhoto(w,t.subject);
     promptFor(progressLabel,r.line||t.stem+'___.',r.line?'':'Elige el color y la forma correcta.');
-    if(r.line){feedback('¡Bien!',t.note);advance();return}
+    if(r.line){if(!remaining.length)classQuestion(w);feedback('¡Bien!',t.note);advance();return}
     if(!r.order){r.order=mix(t.choices.map((_,k)=>k));save()}
     const opts=el('div','options colorOptions');$('exercise').append(opts);
     for(const n of r.order){
@@ -201,37 +182,4 @@ function stationActivity(){
     }
     return;
   }
-  promptFor(status,r.line||'¿Dónde está '+t.who+'?',r.line?'':t.decoy?'Mira el mapa y ordena las palabras. Sobra una.':'Ordena las palabras con ayuda del mapa.');
-  if(r.line){feedback('¡Bien!',progressLabel);advance();return}
-  if(!r.order){
-    r.order=mix(t.words.map((_,k)=>k));r.selected=[];
-    if(t.variants.includes(r.order.map(k=>t.words[k]).join(' ')))r.order.reverse();
-    save();
-  }
-  const chosen=el('div','chosen'),bank=el('div','bank');
-  chosen.setAttribute('aria-label','Tu frase');bank.setAttribute('aria-label','Palabras');
-  $('exercise').append(chosen,bank);
-  function draw(){
-    chosen.replaceChildren();bank.replaceChildren();$('continue').replaceChildren();
-    if(!r.selected.length)chosen.append(el('span','placeholder','Toca las palabras en orden.'));
-    r.selected.forEach((k,j)=>{
-      const b=button(chosen,t.words[k],()=>{r.selected.splice(j,1);save();feedback('');draw()});
-      b.setAttribute('aria-label','Quitar '+t.words[k]);
-    });
-    for(const k of r.order){
-      const b=button(bank,t.words[k],()=>{r.selected.push(k);save();feedback('');draw()});
-      b.disabled=r.selected.includes(k)||r.selected.length===t.count;
-    }
-    const check=next('Comprobar',()=>{
-      const line=r.selected.map(k=>t.words[k]).join(' ');
-      if(!t.variants.includes(line)){
-        recordError(i);
-        const extra=t.decoy&&r.selected.some(k=>t.words[k]===t.decoy);
-        feedback(extra?'Revisa el mapa.':'Revisa el orden.','Toca una palabra de tu frase para quitarla.',false);return;
-      }
-      complete(capital(line)+'.');
-    });
-    check.disabled=r.selected.length!==t.count;
-  }
-  draw();
 }

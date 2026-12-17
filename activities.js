@@ -2,12 +2,14 @@
 const games=[
   {id:'direcciones',title:'¿Por dónde voy?',subtitle:'Guía a Leo a un lugar o haz un recorrido de varias paradas.',pic:8,render:directions,
    help:'Hay varios caminos. Elige una indicación y Leo camina hasta la próxima esquina o hasta su destino. Leo siempre mira hacia arriba. Puedes volver por la misma calle. Usa las tres calles y las dos avenidas del mapa. En «Varios lugares», visita las paradas en orden. Tú eliges el camino.'},
-  {id:'lugares',...classroom.lugares,render:classroomGame},
-  {id:'colores',title:'¿De qué color es?',subtitle:'Toca un lugar y describe los colores de la foto.',pic:4,render:stationActivity,
-   help:'Elige un lugar del mapa. Mira la foto y completa la frase. El color cambia según el género y el número. Puedes ampliar la foto y cambiar de lugar cuando quieras.'},
-  {id:'compras',...classroom.compras,render:classroomGame},
-  {id:'frases',title:'Ordena la frase',subtitle:'Usa las calles del mapa para formar frases.',pic:5,render:stationActivity,
-   help:'Toca un lugar. Ordena las palabras para decir dónde está. En la segunda frase hay una palabra de más. Toca una palabra de tu frase para quitarla.'}
+  {id:'lugares',title:'¿Dónde está Ana?',subtitle:'Lee la pista y manda a Leo a buscar a Ana.',pic:0,render:challenge,
+   help:'Lee el mensaje de Ana y toca el nombre de un lugar. Si Ana no está allí, puedes seguir buscando.'},
+  {id:'colores',title:'Los colores del barrio',subtitle:'Lleva a Leo a un lugar y describe su foto.',pic:4,render:stationActivity,
+   help:'Toca los nombres del mapa. Elige el color de cada cosa. Fíjate en el género y el número. Para visitar Santa Cecilia, toca «Calle 106».'},
+  {id:'horas',title:'¡A tiempo!',subtitle:'Lleva a Leo a sus citas a la hora correcta.',pic:1,render:meet,
+   help:'Lee el mensaje y mira la hora. Toca un lugar para caminar o elige esperar. Cada acción dura cinco minutos. El reloj solo avanza cuando tú decides.'},
+  {id:'frases',title:'Leo, ve a…',subtitle:'Escribe una frase y Leo sigue tu instrucción.',pic:5,render:challenge,
+   help:'Lee lo que necesita Leo. Escribe «Ve a la…», «Ve al…» o «Ve a…» y el nombre de un lugar del mapa. Por ejemplo, «Ve al parque». Puedes escribir sin tildes.'}
 ];
 function next(label='Siguiente',fn){
   return button($('continue'),label,fn,'primary');

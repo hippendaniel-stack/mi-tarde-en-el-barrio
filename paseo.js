@@ -5,7 +5,7 @@ const walks=[
    text:'En el mural hay una mujer y una bicicleta.',start:2,face:3,goal:0,
    request:'El mural está en la esquina de la calle 111 y la Tercera Avenida.'},
   {id:'ferreteria',pic:0,title:'La ferretería',address:'Calle 112 Este, 198',query:'198 E 112 St',
-   text:'Necesito un martillo. Lo compro en la ferretería.',start:4,face:5,goal:10,
+   text:'En la ferretería hay martillos.',start:4,face:5,goal:10,
    request:'La ferretería está en la calle 112, cerca de la Tercera Avenida.'},
   {id:'tamales',pic:1,title:'Tamales Lupita',address:'Calle 112 Este, 154',query:'154 E 112 St',
    text:'Tengo hambre. Un tamal, por favor.',start:0,face:3,goal:7,
@@ -20,7 +20,7 @@ const walks=[
    text:'La iglesia tiene una cruz y una puerta roja.',start:5,face:4,goal:13,
    request:'La iglesia está en la calle 112, entre la Tercera Avenida y la avenida Lexington.'},
   {id:'bodega',pic:5,title:'La bodega',address:'Avenida Lexington, 1781',query:'1781 Lexington Ave',
-   text:'Tengo sed. Compro una botella de agua en la bodega.',start:3,face:2,goal:14,
+   text:'En la bodega hay pan y leche.',start:3,face:2,goal:14,
    request:'La bodega está en la avenida Lexington, entre las calles 110 y 111.'},
   {id:'floristeria',pic:6,title:'La floristería',address:'Avenida Lexington, 1774',query:'1774 Lexington Ave',
    text:'Quiero una flor para Ana, por favor.',start:8,face:0,goal:6,
@@ -32,7 +32,7 @@ const walks=[
 // Cada recorrido continúa desde la última parada, con la misma orientación.
 const circuits=[
   {id:'recados',title:'Los recados',start:3,face:0,stops:['bodega','tamales','mural']},
-  {id:'de-compras',title:'Una tarde de compras',start:4,face:5,stops:['ferreteria','pescaderia','bodega','tamales','floristeria']},
+  {id:'de-compras',title:'Cinco paradas',start:4,face:5,stops:['ferreteria','pescaderia','bodega','tamales','floristeria']},
   {id:'vuelta',title:'La vuelta al barrio',start:2,face:1,stops:['salon','pescaderia','ferreteria','bodega','iglesia','tamales','floristeria','mural']}
 ];
 const routes=[...walks,...circuits];
@@ -70,7 +70,6 @@ function openTour(w){
     const actions=el('div','realLinks');
     link(actions,'Ir con Leo',walkAddress(w));
     link(actions,'Practicar colores','colores/'+w.id);
-    link(actions,'Formar frases','frases/'+w.id);
     box.append(actions);
   }
   if(w.pic===8){
@@ -142,7 +141,7 @@ function stopCard(w,backToAna=false){
   media.append(photo(w.pic,w.title));
   const details=el('div','arrivalInfo');details.append(el('p','',w.text));
   button(details,w.pic===8?'Ver el video':'Ampliar foto',()=>openTour(w),'link');
-  info.append(details);box.append(info);mapLinks(box,w);
+  info.append(details);box.append(info);mapLinks(box,w);classQuestion(w);
   if(walk.stops&&!state.done){
     next('Siguiente parada',()=>{
       state.stage++;state.atStop=false;save();renderGame();

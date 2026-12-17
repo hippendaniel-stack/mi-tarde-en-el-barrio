@@ -247,7 +247,7 @@ function mapChoice(handler,allowSouth=true){
   $('area').hidden=!allowSouth;
   $('area').onclick=()=>{
     regionSouth=!regionSouth;
-    if(active==='colores'||active==='frases'){
+    if(active==='colores'){
       state.site=null;save();
     }
     if(active)renderGame();else showMenu();
@@ -310,7 +310,7 @@ function fit(){
   }
   paint();
 }
-let turning=false;
+let turning=false,tripBearing=0;
 function clearTransition(){
   $('oldMap')?.remove();turning=false;
 }
@@ -406,8 +406,10 @@ function drawPeople(t=0){
   function person(x,y){
     const phase=turning||!moving?0:Math.sin(t/80);
     c.save();c.translate(x,y);
+    if(tripBearing)c.rotate(tripBearing);
     const scale=clamp(S*.84,.78,1.15);
-    c.scale(scale,scale);
+    const size=tripBearing?Math.min(scale,Math.min(x,W-x,y,H-y)/45):scale;
+    c.scale(size,size);
     function oval(x,y,a,b,fill){
       c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
     }
